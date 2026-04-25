@@ -13,6 +13,18 @@ ruoyi:
   # 验证码类型 math 数字计算 char 字符验证
   captchaType: math
 
+# 巡防AI识别配置
+patrol:
+  ai:
+    yolo:
+      # 本地YOLO服务识别接口
+      url: http://127.0.0.1:8008/detect
+      # 请求超时时间，毫秒
+      timeout: 60000
+    image-library:
+      # 巡防图片库根目录。留空时默认使用 D:/ruoyi/uploadPath/patrol-library
+      path:
+
 # 开发环境配置
 server:
   # 服务器的HTTP端口，默认为8080

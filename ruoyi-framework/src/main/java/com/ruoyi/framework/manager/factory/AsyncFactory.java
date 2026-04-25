@@ -4,6 +4,8 @@ import java.util.TimerTask;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.ruoyi.common.constant.Constants;
+import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.enums.OperatorType;
 import com.ruoyi.common.utils.LogUtils;
 import com.ruoyi.common.utils.ServletUtils;
 import com.ruoyi.common.utils.StringUtils;
@@ -39,6 +41,8 @@ public class AsyncFactory
     {
         final String userAgent = ServletUtils.getRequest().getHeader("User-Agent");
         final String ip = IpUtils.getIpAddr();
+        final String operUrl = ServletUtils.getRequest().getRequestURI();
+        final String requestMethod = ServletUtils.getRequest().getMethod();
         return new TimerTask()
         {
             @Override
@@ -76,8 +80,52 @@ public class AsyncFactory
                 }
                 // 插入数据
                 SpringUtils.getBean(ISysLogininforService.class).insertLogininfor(logininfor);
+                insertLoginOperLog(username, status, message, ip, address, operUrl, requestMethod);
             }
         };
+    }
+
+    /**
+     * 登录、退出同步写入操作日志，便于在操作日志管理中统一查询关键操作。
+     */
+    private static void insertLoginOperLog(String username, String status, String message, String ip, String address,
+            String operUrl, String requestMethod)
+    {
+        SysOperLog operLog = new SysOperLog();
+        operLog.setTitle(getLoginOperTitle(status));
+        operLog.setBusinessType(BusinessType.OTHER.ordinal());
+        operLog.setOperatorType(OperatorType.MANAGE.ordinal());
+        operLog.setOperName(username);
+        operLog.setOperUrl(operUrl);
+        operLog.setOperIp(ip);
+        operLog.setOperLocation(address);
+        operLog.setMethod(getLoginOperTitle(status));
+        operLog.setRequestMethod(requestMethod);
+        operLog.setJsonResult(message);
+        operLog.setCostTime(0L);
+        if (Constants.LOGIN_FAIL.equals(status))
+        {
+            operLog.setStatus(Integer.valueOf(Constants.FAIL));
+            operLog.setErrorMsg(message);
+        }
+        else
+        {
+            operLog.setStatus(Integer.valueOf(Constants.SUCCESS));
+        }
+        SpringUtils.getBean(ISysOperLogService.class).insertOperlog(operLog);
+    }
+
+    private static String getLoginOperTitle(String status)
+    {
+        if (Constants.LOGOUT.equals(status))
+        {
+            return "用户退出";
+        }
+        if (Constants.REGISTER.equals(status))
+        {
+            return "用户注册";
+        }
+        return "用户登录";
     }
 
     /**

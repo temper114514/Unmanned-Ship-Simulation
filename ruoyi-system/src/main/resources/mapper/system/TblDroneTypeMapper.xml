@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.TblDroneTypeMapper">
+    
+    <resultMap type="TblDroneType" id="TblDroneTypeResult">
+        <result property="typeId"    column="type_id"    />
+        <result property="typeCode"    column="type_code"    />
+        <result property="typeName"    column="type_name"    />
+        <result property="manufacturer"    column="manufacturer"    />
+        <result property="maxLoad"    column="max_load"    />
+        <result property="maxSpeed"    column="max_speed"    />
+        <result property="maxEndurance"    column="max_endurance"    />
+        <result property="status"    column="status"    />
+        <result property="remark"    column="remark"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="delFlag"    column="del_flag"    />
+    </resultMap>
+
+    <sql id="selectTblDroneTypeVo">
+        select type_id, type_code, type_name, manufacturer, max_load, max_speed, max_endurance, status, remark, create_by, create_time, update_by, update_time, del_flag from tbl_drone_type
+    </sql>
+
+    <select id="selectTblDroneTypeList" parameterType="TblDroneType" resultMap="TblDroneTypeResult">
+        <include refid="selectTblDroneTypeVo"/>
+        <where>  
+            <if test="typeCode != null  and typeCode != ''"> and type_code = #{typeCode}</if>
+            <if test="typeName != null  and typeName != ''"> and type_name like concat('%', #{typeName}, '%')</if>
+            <if test="manufacturer != null  and manufacturer != ''"> and manufacturer = #{manufacturer}</if>
+            <if test="maxLoad != null "> and max_load = #{maxLoad}</if>
+            <if test="maxSpeed != null "> and max_speed = #{maxSpeed}</if>
+            <if test="maxEndurance != null "> and max_endurance = #{maxEndurance}</if>
+            <if test="status != null  and status != ''"> and status = #{status}</if>
+        </where>
+    </select>
+    
+    <select id="selectTblDroneTypeByTypeId" parameterType="Long" resultMap="TblDroneTypeResult">
+        <include refid="selectTblDroneTypeVo"/>
+        where type_id = #{typeId}
+    </select>
+
+    <insert id="insertTblDroneType" parameterType="TblDroneType" useGeneratedKeys="true" keyProperty="typeId">
+        insert into tbl_drone_type
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="typeCode != null and typeCode != ''">type_code,</if>
+            <if test="typeName != null and typeName != ''">type_name,</if>
+            <if test="manufacturer != null">manufacturer,</if>
+            <if test="maxLoad != null">max_load,</if>
+            <if test="maxSpeed != null">max_speed,</if>
+            <if test="maxEndurance != null">max_endurance,</if>
+            <if test="status != null">status,</if>
+            <if test="remark != null">remark,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="delFlag != null">del_flag,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="typeCode != null and typeCode != ''">#{typeCode},</if>
+            <if test="typeName != null and typeName != ''">#{typeName},</if>
+            <if test="manufacturer != null">#{manufacturer},</if>
+            <if test="maxLoad != null">#{maxLoad},</if>
+            <if test="maxSpeed != null">#{maxSpeed},</if>
+            <if test="maxEndurance != null">#{maxEndurance},</if>
+            <if test="status != null">#{status},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+         </trim>
+    </insert>
+
+    <update id="updateTblDroneType" parameterType="TblDroneType">
+        update tbl_drone_type
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="typeCode != null and typeCode != ''">type_code = #{typeCode},</if>
+            <if test="typeName != null and typeName != ''">type_name = #{typeName},</if>
+            <if test="manufacturer != null">manufacturer = #{manufacturer},</if>
+            <if test="maxLoad != null">max_load = #{maxLoad},</if>
+            <if test="maxSpeed != null">max_speed = #{maxSpeed},</if>
+            <if test="maxEndurance != null">max_endurance = #{maxEndurance},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="delFlag != null">del_flag = #{delFlag},</if>
+        </trim>
+        where type_id = #{typeId}
+    </update>
+
+    <delete id="deleteTblDroneTypeByTypeId" parameterType="Long">
+        delete from tbl_drone_type where type_id = #{typeId}
+    </delete>
+
+    <delete id="deleteTblDroneTypeByTypeIds" parameterType="String">
+        delete from tbl_drone_type where type_id in 
+        <foreach item="typeId" collection="array" open="(" separator="," close=")">
+            #{typeId}
+        </foreach>
+    </delete>
+</mapper>

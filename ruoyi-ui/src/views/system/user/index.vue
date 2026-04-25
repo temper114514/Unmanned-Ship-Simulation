@@ -4,8 +4,13 @@
     <div class="tree-sidebar-content">
       <div class="content-inner">
         <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" label-width="68px">
-          <el-form-item label="用户名称" prop="userName">
-            <el-input v-model="queryParams.userName" placeholder="请输入用户名称" clearable style="width: 240px" @keyup.enter.native="handleQuery" />
+          <el-form-item label="用户账号" prop="userName">
+            <el-input v-model="queryParams.userName" placeholder="请输入用户账号" clearable style="width: 220px" @keyup.enter.native="handleQuery" />
+          </el-form-item>
+          <el-form-item label="用户角色" prop="roleId">
+            <el-select v-model="queryParams.roleId" placeholder="请选择角色" clearable style="width: 180px">
+              <el-option v-for="item in roleOptions" :key="item.roleId" :label="item.roleName" :value="item.roleId" :disabled="item.status == 1" />
+            </el-select>
           </el-form-item>
           <el-form-item label="手机号码" prop="phonenumber">
             <el-input v-model="queryParams.phonenumber" placeholder="请输入手机号码" clearable style="width: 240px" @keyup.enter.native="handleQuery" />
@@ -46,12 +51,13 @@
         <el-table v-loading="loading" :data="userList" @selection-change="handleSelectionChange">
           <el-table-column type="selection" width="50" align="center" />
           <el-table-column label="用户编号" align="center" key="userId" prop="userId" v-if="columns.userId.visible" />
-          <el-table-column label="用户名称" align="center" key="userName" v-if="columns.userName.visible" :show-overflow-tooltip="true">
+          <el-table-column label="用户账号" align="center" key="userName" v-if="columns.userName.visible" :show-overflow-tooltip="true">
             <template slot-scope="scope">
               <a class="link-type" style="cursor:pointer" @click="handleViewData(scope.row)">{{ scope.row.userName }}</a>
             </template>
           </el-table-column>
           <el-table-column label="用户昵称" align="center" key="nickName" prop="nickName" v-if="columns.nickName.visible" :show-overflow-tooltip="true" />
+          <el-table-column label="角色" align="center" key="roleNames" prop="roleNames" v-if="columns.roleNames.visible" :show-overflow-tooltip="true" />
           <el-table-column label="部门" align="center" key="deptName" prop="dept.deptName" v-if="columns.deptName.visible" :show-overflow-tooltip="true" />
           <el-table-column label="手机号码" align="center" key="phonenumber" prop="phonenumber" v-if="columns.phonenumber.visible" width="120" />
           <el-table-column label="状态" align="center" key="status" v-if="columns.status.visible">
@@ -111,13 +117,13 @@
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item v-if="form.userId == undefined" label="用户名称" prop="userName">
-              <el-input v-model="form.userName" placeholder="请输入用户名称" maxlength="30" />
+            <el-form-item label="用户账号" prop="userName">
+              <el-input v-model="form.userName" placeholder="请输入用户账号" maxlength="30" :disabled="form.userId !== undefined" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item v-if="form.userId == undefined" label="用户密码" prop="password">
-              <el-input v-model="form.password" placeholder="请输入用户密码" type="password" maxlength="20" show-password />
+            <el-form-item label="用户密码" prop="password">
+              <el-input v-model="form.password" :placeholder="form.userId ? '不修改请留空' : '请输入用户密码'" type="password" maxlength="20" show-password />
             </el-form-item>
           </el-col>
         </el-row>
@@ -146,8 +152,8 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="角色">
-              <el-select v-model="form.roleIds" multiple placeholder="请选择角色">
+            <el-form-item label="角色" prop="roleId">
+              <el-select v-model="form.roleId" placeholder="请选择角色" style="width: 100%">
                 <el-option v-for="item in roleOptions" :key="item.roleId" :label="item.roleName" :value="item.roleId" :disabled="item.status == 1"></el-option>
               </el-select>
             </el-form-item>
@@ -187,6 +193,17 @@ export default {
   dicts: ['sys_normal_disable', 'sys_user_sex'],
   components: { Treeselect, TreePanel, ExcelImportDialog, UserViewDrawer },
   data() {
+    const validatePassword = (rule, value, callback) => {
+      if (!this.form.userId && !value) {
+        callback(new Error("用户密码不能为空"))
+      } else if (value && (value.length < 5 || value.length > 20)) {
+        callback(new Error("用户密码长度必须介于 5 和 20 之间"))
+      } else if (value && /[<>"'|\\]/.test(value)) {
+        callback(new Error("不能包含非法字符：< > \" ' \\ |"))
+      } else {
+        callback()
+      }
+    }
     return {
       // 遮罩层
       loading: true,
@@ -225,6 +242,7 @@ export default {
         pageNum: 1,
         pageSize: 10,
         userName: undefined,
+        roleId: undefined,
         phonenumber: undefined,
         status: undefined,
         deptId: undefined
@@ -232,8 +250,9 @@ export default {
       // 列信息
       columns: {
         userId: { label: '用户编号', visible: true },
-        userName: { label: '用户名称', visible: true },
+        userName: { label: '用户账号', visible: true },
         nickName: { label: '用户昵称', visible: true },
+        roleNames: { label: '角色', visible: true },
         deptName: { label: '部门', visible: true },
         phonenumber: { label: '手机号码', visible: true },
         status: { label: '状态', visible: true },
@@ -249,9 +268,10 @@ export default {
           { required: true, message: "用户昵称不能为空", trigger: "blur" }
         ],
         password: [
-          { required: true, message: "用户密码不能为空", trigger: "blur" },
-          { min: 5, max: 20, message: '用户密码长度必须介于 5 和 20 之间', trigger: 'blur' },
-          { pattern: /^[^<>"'|\\]+$/, message: "不能包含非法字符：< > \" ' \\\ |", trigger: "blur" }
+          { validator: validatePassword, trigger: "blur" }
+        ],
+        roleId: [
+          { required: true, message: "用户角色不能为空", trigger: "change" }
         ],
         email: [
           {
@@ -273,6 +293,7 @@ export default {
   created() {
     this.getList()
     this.getDeptTree()
+    this.loadUserOptions()
     this.getConfigKey("sys.user.initPassword").then(response => {
       this.initPassword = response.msg
     })
@@ -292,6 +313,13 @@ export default {
       deptTreeSelect().then(response => {
         this.deptOptions = response.data
         this.enabledDeptOptions = this.filterDisabledDept(JSON.parse(JSON.stringify(response.data)))
+      })
+    },
+    /** 查询角色和岗位选项 */
+    loadUserOptions() {
+      getUser().then(response => {
+        this.postOptions = response.posts || []
+        this.roleOptions = response.roles || []
       })
     },
     // 过滤禁用的部门
@@ -340,6 +368,7 @@ export default {
         sex: undefined,
         status: "0",
         remark: undefined,
+        roleId: undefined,
         postIds: [],
         roleIds: []
       }
@@ -386,6 +415,7 @@ export default {
         this.open = true
         this.title = "添加用户"
         this.form.password = this.initPassword
+        this.form.roleId = this.getDefaultRoleId()
       })
     },
     /** 修改按钮操作 */
@@ -398,6 +428,7 @@ export default {
         this.roleOptions = response.roles
         this.$set(this.form, "postIds", response.postIds)
         this.$set(this.form, "roleIds", response.roleIds)
+        this.$set(this.form, "roleId", response.roleIds && response.roleIds.length ? response.roleIds[0] : undefined)
         this.open = true
         this.title = "修改用户"
         this.form.password = ""
@@ -431,14 +462,18 @@ export default {
     submitForm() {
       this.$refs["form"].validate(valid => {
         if (valid) {
+          const data = {
+            ...this.form,
+            roleIds: this.form.roleId ? [this.form.roleId] : []
+          }
           if (this.form.userId != undefined) {
-            updateUser(this.form).then(() => {
+            updateUser(data).then(() => {
               this.$modal.msgSuccess("修改成功")
               this.open = false
               this.getList()
             })
           } else {
-            addUser(this.form).then(() => {
+            addUser(data).then(() => {
               this.$modal.msgSuccess("新增成功")
               this.open = false
               this.getList()
@@ -470,6 +505,11 @@ export default {
     /** 导入按钮操作 */
     handleImport() {
       this.$refs.importUserRef.open()
+    },
+    /** 默认选中普通角色，便于按需求快速新增用户 */
+    getDefaultRoleId() {
+      const commonRole = this.roleOptions.find(item => item.roleKey === 'common') || this.roleOptions.find(item => item.roleId === 2)
+      return commonRole ? commonRole.roleId : undefined
     }
   }
 }

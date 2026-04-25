@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.PatrolTaskLogMapper">
+
+    <resultMap id="PatrolTaskLogResult" type="PatrolTaskLog">
+        <result property="logId" column="log_id"/>
+        <result property="taskId" column="task_id"/>
+        <result property="fromStatus" column="from_status"/>
+        <result property="toStatus" column="to_status"/>
+        <result property="actionName" column="action_name"/>
+        <result property="operatorName" column="operator_name"/>
+        <result property="actionTime" column="action_time"/>
+        <result property="actionRemark" column="action_remark"/>
+    </resultMap>
+
+    <select id="selectPatrolTaskLogListByTaskId" parameterType="Long" resultMap="PatrolTaskLogResult">
+        select log_id, task_id, from_status, to_status, action_name, operator_name, action_time, action_remark
+        from patrol_task_log
+        where task_id = #{taskId}
+        order by action_time asc, log_id asc
+    </select>
+
+    <insert id="insertPatrolTaskLog" parameterType="PatrolTaskLog" useGeneratedKeys="true" keyProperty="logId">
+        insert into patrol_task_log
+        (task_id, from_status, to_status, action_name, operator_name, action_time, action_remark)
+        values
+        (#{taskId}, #{fromStatus}, #{toStatus}, #{actionName}, #{operatorName}, #{actionTime}, #{actionRemark})
+    </insert>
+
+    <delete id="deletePatrolTaskLogByTaskId" parameterType="Long">
+        delete from patrol_task_log where task_id = #{taskId}
+    </delete>
+
+    <delete id="deletePatrolTaskLogByTaskIds" parameterType="Long">
+        delete from patrol_task_log
+        where task_id in
+        <foreach collection="array" item="taskId" open="(" separator="," close=")">
+            #{taskId}
+        </foreach>
+    </delete>
+</mapper>

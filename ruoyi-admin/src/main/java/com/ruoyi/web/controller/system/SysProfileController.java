@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.config.RuoYiConfig;
+import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.domain.entity.SysUser;
@@ -94,10 +95,29 @@ public class SysProfileController extends BaseController
     {
         String oldPassword = params.get("oldPassword");
         String newPassword = params.get("newPassword");
+        String confirmPassword = params.get("confirmPassword");
         LoginUser loginUser = getLoginUser();
         Long userId = loginUser.getUserId();
         SysUser user = userService.selectUserById(userId);
         String password = user.getPassword();
+        if (StringUtils.isEmpty(oldPassword) || StringUtils.isEmpty(newPassword) || StringUtils.isEmpty(confirmPassword))
+        {
+            return error("旧密码、新密码、确认密码不能为空");
+        }
+        if (!newPassword.equals(confirmPassword))
+        {
+            return error("两次输入的新密码不一致");
+        }
+        if (newPassword.length() < UserConstants.PASSWORD_MIN_LENGTH
+                || newPassword.length() > UserConstants.PASSWORD_MAX_LENGTH)
+        {
+            return error("新密码长度必须在" + UserConstants.PASSWORD_MIN_LENGTH + "到"
+                    + UserConstants.PASSWORD_MAX_LENGTH + "个字符之间");
+        }
+        if (newPassword.matches(".*[<>\"'|\\\\].*"))
+        {
+            return error("新密码不能包含非法字符：< > \" ' \\ |");
+        }
         if (!SecurityUtils.matchesPassword(oldPassword, password))
         {
             return error("修改密码失败，旧密码错误");

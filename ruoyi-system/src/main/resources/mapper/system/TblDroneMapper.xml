@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.TblDroneMapper">
+    
+    <resultMap type="TblDrone" id="TblDroneResult">
+        <result property="droneId"    column="drone_id"    />
+        <result property="droneCode"    column="drone_code"    />
+        <result property="droneName"    column="drone_name"    />
+        <result property="serialNo"    column="serial_no"    />
+        <result property="typeId"    column="type_id"    />
+        <result property="dockId"    column="dock_id"    />
+        <result property="purchaseDate"    column="purchase_date"    />
+        <result property="batteryHealth"    column="battery_health"    />
+        <result property="flightHours"    column="flight_hours"    />
+        <result property="lastMaintainTime"    column="last_maintain_time"    />
+        <result property="status"    column="status"    />
+        <result property="remark"    column="remark"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="delFlag"    column="del_flag"    />
+    </resultMap>
+
+    <sql id="selectTblDroneVo">
+        select drone_id, drone_code, drone_name, serial_no, type_id, dock_id, purchase_date, battery_health, flight_hours, last_maintain_time, status, remark, create_by, create_time, update_by, update_time, del_flag from tbl_drone
+    </sql>
+
+    <select id="selectTblDroneList" parameterType="TblDrone" resultMap="TblDroneResult">
+        <include refid="selectTblDroneVo"/>
+        <where>  
+            <if test="droneCode != null  and droneCode != ''"> and drone_code = #{droneCode}</if>
+            <if test="droneName != null  and droneName != ''"> and drone_name like concat('%', #{droneName}, '%')</if>
+            <if test="serialNo != null  and serialNo != ''"> and serial_no = #{serialNo}</if>
+            <if test="typeId != null "> and type_id = #{typeId}</if>
+            <if test="dockId != null "> and dock_id = #{dockId}</if>
+            <if test="purchaseDate != null "> and purchase_date = #{purchaseDate}</if>
+            <if test="batteryHealth != null "> and battery_health = #{batteryHealth}</if>
+            <if test="flightHours != null "> and flight_hours = #{flightHours}</if>
+            <if test="lastMaintainTime != null "> and last_maintain_time = #{lastMaintainTime}</if>
+            <if test="status != null  and status != ''"> and status = #{status}</if>
+        </where>
+    </select>
+    
+    <select id="selectTblDroneByDroneId" parameterType="Long" resultMap="TblDroneResult">
+        <include refid="selectTblDroneVo"/>
+        where drone_id = #{droneId}
+    </select>
+
+    <insert id="insertTblDrone" parameterType="TblDrone" useGeneratedKeys="true" keyProperty="droneId">
+        insert into tbl_drone
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="droneCode != null and droneCode != ''">drone_code,</if>
+            <if test="droneName != null and droneName != ''">drone_name,</if>
+            <if test="serialNo != null">serial_no,</if>
+            <if test="typeId != null">type_id,</if>
+            <if test="dockId != null">dock_id,</if>
+            <if test="purchaseDate != null">purchase_date,</if>
+            <if test="batteryHealth != null">battery_health,</if>
+            <if test="flightHours != null">flight_hours,</if>
+            <if test="lastMaintainTime != null">last_maintain_time,</if>
+            <if test="status != null">status,</if>
+            <if test="remark != null">remark,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="delFlag != null">del_flag,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="droneCode != null and droneCode != ''">#{droneCode},</if>
+            <if test="droneName != null and droneName != ''">#{droneName},</if>
+            <if test="serialNo != null">#{serialNo},</if>
+            <if test="typeId != null">#{typeId},</if>
+            <if test="dockId != null">#{dockId},</if>
+            <if test="purchaseDate != null">#{purchaseDate},</if>
+            <if test="batteryHealth != null">#{batteryHealth},</if>
+            <if test="flightHours != null">#{flightHours},</if>
+            <if test="lastMaintainTime != null">#{lastMaintainTime},</if>
+            <if test="status != null">#{status},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+         </trim>
+    </insert>
+
+    <update id="updateTblDrone" parameterType="TblDrone">
+        update tbl_drone
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="droneCode != null and droneCode != ''">drone_code = #{droneCode},</if>
+            <if test="droneName != null and droneName != ''">drone_name = #{droneName},</if>
+            <if test="serialNo != null">serial_no = #{serialNo},</if>
+            <if test="typeId != null">type_id = #{typeId},</if>
+            <if test="dockId != null">dock_id = #{dockId},</if>
+            <if test="purchaseDate != null">purchase_date = #{purchaseDate},</if>
+            <if test="batteryHealth != null">battery_health = #{batteryHealth},</if>
+            <if test="flightHours != null">flight_hours = #{flightHours},</if>
+            <if test="lastMaintainTime != null">last_maintain_time = #{lastMaintainTime},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="delFlag != null">del_flag = #{delFlag},</if>
+        </trim>
+        where drone_id = #{droneId}
+    </update>
+
+    <delete id="deleteTblDroneByDroneId" parameterType="Long">
+        delete from tbl_drone where drone_id = #{droneId}
+    </delete>
+
+    <delete id="deleteTblDroneByDroneIds" parameterType="String">
+        delete from tbl_drone where drone_id in 
+        <foreach item="droneId" collection="array" open="(" separator="," close=")">
+            #{droneId}
+        </foreach>
+    </delete>
+</mapper>

@@ -1,10 +1,10 @@
 <template>
   <div class="app-container">
     <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" label-width="68px">
-      <el-form-item label="操作地址" prop="operIp">
+      <el-form-item label="操作IP" prop="operIp">
         <el-input
           v-model="queryParams.operIp"
-          placeholder="请输入操作地址"
+          placeholder="请输入操作IP"
           clearable
           style="width: 240px;"
           @keyup.enter.native="handleQuery"
@@ -19,10 +19,10 @@
           @keyup.enter.native="handleQuery"
         />
       </el-form-item>
-      <el-form-item label="操作人员" prop="operName">
+      <el-form-item label="操作人" prop="operName">
         <el-input
           v-model="queryParams.operName"
-          placeholder="请输入操作人员"
+          placeholder="请输入操作人"
           clearable
           style="width: 240px;"
           @keyup.enter.native="handleQuery"
@@ -113,29 +113,29 @@
 
     <el-table ref="tables" v-loading="loading" :data="list" @selection-change="handleSelectionChange" :default-sort="defaultSort" @sort-change="handleSortChange">
       <el-table-column type="selection" width="50" align="center" />
-      <el-table-column label="日志编号" align="center" prop="operId" />
-      <el-table-column label="系统模块" align="center" prop="title" :show-overflow-tooltip="true" />
-      <el-table-column label="操作类型" align="center" prop="businessType">
-        <template slot-scope="scope">
-          <dict-tag :options="dict.type.sys_oper_type" :value="scope.row.businessType"/>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作人员" align="center" prop="operName" width="110" :show-overflow-tooltip="true" sortable="custom" :sort-orders="['descending', 'ascending']" />
-      <el-table-column label="操作地址" align="center" prop="operIp" width="130" :show-overflow-tooltip="true" />
-      <el-table-column label="操作地点" align="center" prop="operLocation" :show-overflow-tooltip="true" />
-      <el-table-column label="操作状态" align="center" prop="status">
-        <template slot-scope="scope">
-          <dict-tag :options="dict.type.sys_common_status" :value="scope.row.status"/>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作日期" align="center" prop="operTime" width="160" sortable="custom" :sort-orders="['descending', 'ascending']">
+      <el-table-column label="日志编号" align="center" prop="operId" width="90" />
+      <el-table-column label="操作人" align="center" prop="operName" width="110" :show-overflow-tooltip="true" sortable="custom" :sort-orders="['descending', 'ascending']" />
+      <el-table-column label="操作时间" align="center" prop="operTime" width="160" sortable="custom" :sort-orders="['descending', 'ascending']">
         <template slot-scope="scope">
           <span>{{ parseTime(scope.row.operTime) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="消耗时间" align="center" prop="costTime" width="110" :show-overflow-tooltip="true" sortable="custom" :sort-orders="['descending', 'ascending']">
+      <el-table-column label="操作内容" align="left" min-width="220" :show-overflow-tooltip="true">
         <template slot-scope="scope">
-          <span>{{ scope.row.costTime }}毫秒</span>
+          <span>{{ getOperationContent(scope.row) }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作IP" align="center" prop="operIp" width="130" :show-overflow-tooltip="true" />
+      <el-table-column label="系统模块" align="center" prop="title" width="120" :show-overflow-tooltip="true" />
+      <el-table-column label="操作类型" align="center" prop="businessType" width="100">
+        <template slot-scope="scope">
+          <dict-tag :options="dict.type.sys_oper_type" :value="scope.row.businessType"/>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作地点" align="center" prop="operLocation" width="120" :show-overflow-tooltip="true" />
+      <el-table-column label="操作状态" align="center" prop="status" width="90">
+        <template slot-scope="scope">
+          <dict-tag :options="dict.type.sys_common_status" :value="scope.row.status"/>
         </template>
       </el-table-column>
       <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
@@ -210,7 +210,7 @@ export default {
     this.getList()
   },
   methods: {
-    /** 查询登录日志 */
+    /** 查询操作日志 */
     getList() {
       this.loading = true
       list(this.addDateRange(this.queryParams, this.dateRange)).then( response => {
@@ -224,6 +224,27 @@ export default {
     handleDetail(row) {
       this.detailRow = row
       this.detailVisible = true
+    },
+    getOperationContent(row) {
+      if (!row) {
+        return "-"
+      }
+      if (row.title === "用户登录" || row.title === "用户退出" || row.title === "用户注册") {
+        const result = row.status === 0 ? "成功" : "失败"
+        const message = row.errorMsg || row.jsonResult
+        return `${row.title}${result}${message ? "：" + message : ""}`
+      }
+      const typeLabel = this.selectDictLabel(this.dict.type.sys_oper_type, row.businessType) || "操作"
+      return `${row.title || "-"} - ${this.getActionName(row, typeLabel)}`
+    },
+    getActionName(row, defaultName) {
+      const url = row.operUrl || ""
+      if (/\/start$/.test(url)) return "开始任务"
+      if (/\/complete$/.test(url)) return "完成任务"
+      if (/\/cancel$/.test(url)) return "取消任务"
+      if (/\/progress$/.test(url)) return "更新任务进度"
+      if (/\/ai-scan$/.test(url)) return "AI识别结果"
+      return defaultName
     },
     /** 搜索按钮操作 */
     handleQuery() {

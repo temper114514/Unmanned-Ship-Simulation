@@ -31,6 +31,19 @@ service.interceptors.request.use(config => {
   if (getToken() && !isToken) {
     config.headers['Authorization'] = 'Bearer ' + getToken() // 让每个请求携带自定义token 请根据实际情况自行修改
   }
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+    delete config.headers.repeatSubmit
+    delete config.headers['Content-Type']
+    delete config.headers['content-type']
+    if (config.headers.post) {
+      delete config.headers.post['Content-Type']
+      delete config.headers.post['content-type']
+    }
+    if (config.headers.common) {
+      delete config.headers.common['Content-Type']
+      delete config.headers.common['content-type']
+    }
+  }
   // get请求映射params参数
   if (config.method === 'get' && config.params) {
     let url = config.url + '?' + tansParams(config.params)

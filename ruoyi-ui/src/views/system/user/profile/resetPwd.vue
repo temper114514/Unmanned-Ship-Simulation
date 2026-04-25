@@ -55,11 +55,20 @@ export default {
     submit() {
       this.$refs["form"].validate(valid => {
         if (valid) {
-          updateUserPwd(this.user.oldPassword, this.user.newPassword).then(() => {
+          updateUserPwd(this.user.oldPassword, this.user.newPassword, this.user.confirmPassword).then(() => {
             this.$modal.msgSuccess("修改成功")
+            this.reset()
           })
         }
       })
+    },
+    reset() {
+      this.user = {
+        oldPassword: undefined,
+        newPassword: undefined,
+        confirmPassword: undefined
+      }
+      this.$refs["form"].resetFields()
     },
     close() {
       this.$tab.closePage()

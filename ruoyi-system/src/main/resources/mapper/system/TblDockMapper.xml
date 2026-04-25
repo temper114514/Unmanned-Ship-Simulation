@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.TblDockMapper">
+    
+    <resultMap type="TblDock" id="TblDockResult">
+        <result property="dockId"    column="dock_id"    />
+        <result property="dockCode"    column="dock_code"    />
+        <result property="dockName"    column="dock_name"    />
+        <result property="location"    column="location"    />
+        <result property="managerName"    column="manager_name"    />
+        <result property="managerPhone"    column="manager_phone"    />
+        <result property="capacity"    column="capacity"    />
+        <result property="status"    column="status"    />
+        <result property="remark"    column="remark"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="delFlag"    column="del_flag"    />
+    </resultMap>
+
+    <sql id="selectTblDockVo">
+        select dock_id, dock_code, dock_name, location, manager_name, manager_phone, capacity, status, remark, create_by, create_time, update_by, update_time, del_flag from tbl_dock
+    </sql>
+
+    <select id="selectTblDockList" parameterType="TblDock" resultMap="TblDockResult">
+        <include refid="selectTblDockVo"/>
+        <where>  
+            <if test="dockCode != null  and dockCode != ''"> and dock_code = #{dockCode}</if>
+            <if test="dockName != null  and dockName != ''"> and dock_name like concat('%', #{dockName}, '%')</if>
+            <if test="location != null  and location != ''"> and location = #{location}</if>
+            <if test="managerName != null  and managerName != ''"> and manager_name like concat('%', #{managerName}, '%')</if>
+            <if test="managerPhone != null  and managerPhone != ''"> and manager_phone = #{managerPhone}</if>
+            <if test="capacity != null "> and capacity = #{capacity}</if>
+            <if test="status != null  and status != ''"> and status = #{status}</if>
+        </where>
+    </select>
+    
+    <select id="selectTblDockByDockId" parameterType="Long" resultMap="TblDockResult">
+        <include refid="selectTblDockVo"/>
+        where dock_id = #{dockId}
+    </select>
+
+    <insert id="insertTblDock" parameterType="TblDock" useGeneratedKeys="true" keyProperty="dockId">
+        insert into tbl_dock
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="dockCode != null and dockCode != ''">dock_code,</if>
+            <if test="dockName != null and dockName != ''">dock_name,</if>
+            <if test="location != null">location,</if>
+            <if test="managerName != null">manager_name,</if>
+            <if test="managerPhone != null">manager_phone,</if>
+            <if test="capacity != null">capacity,</if>
+            <if test="status != null">status,</if>
+            <if test="remark != null">remark,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="delFlag != null">del_flag,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="dockCode != null and dockCode != ''">#{dockCode},</if>
+            <if test="dockName != null and dockName != ''">#{dockName},</if>
+            <if test="location != null">#{location},</if>
+            <if test="managerName != null">#{managerName},</if>
+            <if test="managerPhone != null">#{managerPhone},</if>
+            <if test="capacity != null">#{capacity},</if>
+            <if test="status != null">#{status},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+         </trim>
+    </insert>
+
+    <update id="updateTblDock" parameterType="TblDock">
+        update tbl_dock
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="dockCode != null and dockCode != ''">dock_code = #{dockCode},</if>
+            <if test="dockName != null and dockName != ''">dock_name = #{dockName},</if>
+            <if test="location != null">location = #{location},</if>
+            <if test="managerName != null">manager_name = #{managerName},</if>
+            <if test="managerPhone != null">manager_phone = #{managerPhone},</if>
+            <if test="capacity != null">capacity = #{capacity},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="delFlag != null">del_flag = #{delFlag},</if>
+        </trim>
+        where dock_id = #{dockId}
+    </update>
+
+    <delete id="deleteTblDockByDockId" parameterType="Long">
+        delete from tbl_dock where dock_id = #{dockId}
+    </delete>
+
+    <delete id="deleteTblDockByDockIds" parameterType="String">
+        delete from tbl_dock where dock_id in 
+        <foreach item="dockId" collection="array" open="(" separator="," close=")">
+            #{dockId}
+        </foreach>
+    </delete>
+</mapper>

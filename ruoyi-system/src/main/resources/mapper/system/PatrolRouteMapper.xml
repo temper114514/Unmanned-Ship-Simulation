@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.PatrolRouteMapper">
+
+    <resultMap id="PatrolRouteResult" type="PatrolRoute">
+        <result property="routeId" column="route_id"/>
+        <result property="routeName" column="route_name"/>
+        <result property="estimatedDuration" column="estimated_duration"/>
+        <result property="navigationHeight" column="navigation_height"/>
+        <result property="pointCount" column="point_count"/>
+        <result property="routePointsJson" column="route_points_json"/>
+        <result property="remark" column="remark"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="delFlag" column="del_flag"/>
+    </resultMap>
+
+    <sql id="selectPatrolRouteVo">
+        select route_id, route_name, estimated_duration, navigation_height, point_count, route_points_json,
+               remark, create_by, create_time, update_by, update_time, del_flag
+        from patrol_route
+    </sql>
+
+    <select id="selectPatrolRouteById" parameterType="Long" resultMap="PatrolRouteResult">
+        <include refid="selectPatrolRouteVo"/>
+        where route_id = #{routeId} and del_flag = '0'
+    </select>
+
+    <select id="selectPatrolRouteList" parameterType="PatrolRoute" resultMap="PatrolRouteResult">
+        <include refid="selectPatrolRouteVo"/>
+        <where>
+            del_flag = '0'
+            <if test="routeName != null and routeName != ''">and route_name like concat('%', #{routeName}, '%')</if>
+        </where>
+        order by update_time desc, create_time desc
+    </select>
+
+    <select id="selectRouteOptions" resultMap="PatrolRouteResult">
+        <include refid="selectPatrolRouteVo"/>
+        where del_flag = '0'
+          and route_id not in (
+              select distinct route_id
+              from patrol_task
+              where del_flag = '0'
+                and status in ('pending', 'running')
+          )
+        order by route_name asc
+    </select>
+
+    <insert id="insertPatrolRoute" parameterType="PatrolRoute" useGeneratedKeys="true" keyProperty="routeId">
+        insert into patrol_route
+        (route_name, estimated_duration, navigation_height, point_count, route_points_json,
+         remark, create_by, create_time, update_by, update_time, del_flag)
+        values
+        (#{routeName}, #{estimatedDuration}, #{navigationHeight}, #{pointCount}, #{routePointsJson},
+         #{remark}, #{createBy}, #{createTime}, #{updateBy}, #{updateTime}, #{delFlag})
+    </insert>
+
+    <update id="updatePatrolRoute" parameterType="PatrolRoute">
+        update patrol_route
+        set route_name = #{routeName},
+            estimated_duration = #{estimatedDuration},
+            navigation_height = #{navigationHeight},
+            point_count = #{pointCount},
+            route_points_json = #{routePointsJson},
+            remark = #{remark},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        where route_id = #{routeId}
+    </update>
+
+    <delete id="deletePatrolRouteById" parameterType="Long">
+        update patrol_route set del_flag = '2', update_time = now() where route_id = #{routeId}
+    </delete>
+
+    <delete id="deletePatrolRouteByIds" parameterType="Long">
+        update patrol_route set del_flag = '2', update_time = now()
+        where route_id in
+        <foreach collection="array" item="routeId" open="(" separator="," close=")">
+            #{routeId}
+        </foreach>
+    </delete>
+
+    <select id="countPatrolRoute" resultType="long">
+        select count(1) from patrol_route where del_flag = '0'
+    </select>
+</mapper>
