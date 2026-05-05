@@ -1,27 +1,66 @@
 <template>
-  <div class="app-container">
-    <el-form v-show="showSearch" ref="queryForm" :model="queryParams" :inline="true" size="small" label-width="84px">
-      <el-form-item label="设备编号" prop="deviceCode">
-        <el-input v-model="queryParams.deviceCode" placeholder="请输入设备编号" clearable @keyup.enter.native="handleQuery" />
-      </el-form-item>
-      <el-form-item label="设备名称" prop="deviceName">
-        <el-input v-model="queryParams.deviceName" placeholder="请输入设备名称" clearable @keyup.enter.native="handleQuery" />
-      </el-form-item>
-      <el-form-item label="归属人" prop="ownerName">
-        <el-input v-model="queryParams.ownerName" placeholder="请输入归属人" clearable @keyup.enter.native="handleQuery" />
-      </el-form-item>
-      <el-form-item label="设备状态" prop="status">
-        <el-select v-model="queryParams.status" placeholder="请选择状态" clearable style="width: 180px">
-          <el-option v-for="item in deviceStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
-        <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
-      </el-form-item>
-    </el-form>
+  <div class="app-container patrol-page">
+    <div class="patrol-page-head">
+      <div>
+        <span class="patrol-page-kicker">设备台账</span>
+        <h2>无人船设备管理</h2>
+        <p>集中维护设备编号、型号、续航与状态，支持快速切换维修、离线和任务中等运行状态。</p>
+      </div>
+      <div class="patrol-head-metrics">
+        <div class="patrol-mini-stat">
+          <span>设备总数</span>
+          <strong>{{ total }}</strong>
+        </div>
+        <div class="patrol-mini-stat">
+          <span>当前页可用</span>
+          <strong>{{ countDeviceByStatus('normal') }}</strong>
+        </div>
+        <div class="patrol-mini-stat">
+          <span>当前页任务中</span>
+          <strong>{{ countDeviceByStatus('tasking') }}</strong>
+        </div>
+      </div>
+    </div>
 
-    <el-row :gutter="10" class="mb8">
+    <div v-show="showSearch" class="patrol-filter-card">
+      <el-form ref="queryForm" :model="queryParams" :inline="true" size="small" label-width="84px">
+        <el-form-item label="设备编号" prop="deviceCode">
+          <el-input v-model="queryParams.deviceCode" placeholder="请输入设备编号" clearable @keyup.enter.native="handleQuery" />
+        </el-form-item>
+        <el-form-item label="设备名称" prop="deviceName">
+          <el-input v-model="queryParams.deviceName" placeholder="请输入设备名称" clearable @keyup.enter.native="handleQuery" />
+        </el-form-item>
+        <el-form-item label="归属人" prop="ownerName">
+          <el-input v-model="queryParams.ownerName" placeholder="请输入归属人" clearable @keyup.enter.native="handleQuery" />
+        </el-form-item>
+        <el-form-item label="设备状态" prop="status">
+          <el-select v-model="queryParams.status" placeholder="请选择状态" clearable style="width: 180px">
+            <el-option v-for="item in deviceStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
+          <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
+
+    <div class="patrol-status-tabs">
+      <button
+        v-for="item in statusFilterOptions"
+        :key="item.key"
+        type="button"
+        class="patrol-status-chip"
+        :class="{ 'is-active': item.value ? item.value === queryParams.status : !queryParams.status }"
+        @click="setStatusFilter(item.value)"
+      >
+        <span>{{ item.label }}</span>
+        <strong>{{ item.count }}</strong>
+      </button>
+    </div>
+
+    <div class="patrol-toolbar">
+      <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
         <el-button type="primary" plain icon="el-icon-plus" size="mini" @click="handleAdd" v-hasPermi="['system:device:add']">新增</el-button>
       </el-col>
@@ -31,45 +70,48 @@
       <el-col :span="1.5">
         <el-button type="danger" plain icon="el-icon-delete" size="mini" :disabled="multiple" @click="handleDelete()" v-hasPermi="['system:device:remove']">删除</el-button>
       </el-col>
+      </el-row>
       <right-toolbar :showSearch.sync="showSearch" @queryTable="getList"></right-toolbar>
-    </el-row>
+    </div>
 
-    <el-table v-loading="loading" :data="deviceList" @selection-change="handleSelectionChange">
-      <el-table-column type="selection" width="55" align="center" />
-      <el-table-column label="设备编号" align="center" prop="deviceCode" min-width="120" />
-      <el-table-column label="设备名称" align="center" prop="deviceName" min-width="130" />
-      <el-table-column label="型号" align="center" prop="deviceModel" min-width="120" />
-      <el-table-column label="续航(h)" align="center" prop="enduranceHours" width="110" />
-      <el-table-column label="归属人" align="center" prop="ownerName" min-width="100" />
-      <el-table-column label="设备状态" align="center" width="110">
-        <template slot-scope="scope">
-          <el-tag size="small" :type="deviceStatusMeta(scope.row.status).type">{{ deviceStatusMeta(scope.row.status).label }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="更新时间" align="center" prop="updateTime" width="170">
-        <template slot-scope="scope">
-          <span>{{ parseTime(scope.row.updateTime) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="300">
-        <template slot-scope="scope">
-          <el-button size="mini" type="text" icon="el-icon-view" @click="handleDetail(scope.row)" v-hasPermi="['system:device:query']">详情</el-button>
-          <el-button size="mini" type="text" icon="el-icon-edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:device:edit']">修改</el-button>
-          <el-dropdown class="status-dropdown" size="mini" trigger="click" @command="handleStatusCommand" v-hasPermi="['system:device:edit']">
-            <el-button size="mini" type="text" icon="el-icon-switch-button">状态</el-button>
-            <el-dropdown-menu slot="dropdown">
-              <el-dropdown-item
-                v-for="item in manualStatusOptions"
-                :key="item.value"
-                :command="{ row: scope.row, status: item.value }"
-                :disabled="item.value === scope.row.status"
-              >{{ item.label }}</el-dropdown-item>
-            </el-dropdown-menu>
-          </el-dropdown>
-          <el-button size="mini" type="text" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['system:device:remove']">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="patrol-list-card">
+      <el-table v-loading="loading" :data="deviceList" @selection-change="handleSelectionChange">
+        <el-table-column type="selection" width="55" align="center" />
+        <el-table-column label="设备编号" align="center" prop="deviceCode" min-width="120" />
+        <el-table-column label="设备名称" align="center" prop="deviceName" min-width="130" />
+        <el-table-column label="型号" align="center" prop="deviceModel" min-width="120" />
+        <el-table-column label="续航(h)" align="center" prop="enduranceHours" width="110" />
+        <el-table-column label="归属人" align="center" prop="ownerName" min-width="100" />
+        <el-table-column label="设备状态" align="center" width="110">
+          <template slot-scope="scope">
+            <el-tag size="small" :type="deviceStatusMeta(scope.row.status).type">{{ deviceStatusMeta(scope.row.status).label }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="更新时间" align="center" prop="updateTime" width="170">
+          <template slot-scope="scope">
+            <span>{{ parseTime(scope.row.updateTime) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="300">
+          <template slot-scope="scope">
+            <el-button size="mini" type="text" icon="el-icon-view" @click="handleDetail(scope.row)" v-hasPermi="['system:device:query']">详情</el-button>
+            <el-button size="mini" type="text" icon="el-icon-edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:device:edit']">修改</el-button>
+            <el-dropdown class="status-dropdown" size="mini" trigger="click" @command="handleStatusCommand" v-hasPermi="['system:device:edit']">
+              <el-button size="mini" type="text" icon="el-icon-switch-button">状态</el-button>
+              <el-dropdown-menu slot="dropdown">
+                <el-dropdown-item
+                  v-for="item in manualStatusOptions"
+                  :key="item.value"
+                  :command="{ row: scope.row, status: item.value }"
+                  :disabled="item.value === scope.row.status"
+                >{{ item.label }}</el-dropdown-item>
+              </el-dropdown-menu>
+            </el-dropdown>
+            <el-button size="mini" type="text" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['system:device:remove']">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
 
     <pagination v-show="total > 0" :total="total" :page.sync="queryParams.pageNum" :limit.sync="queryParams.pageSize" @pagination="getList" />
 
@@ -230,6 +272,17 @@ export default {
   computed: {
     formStatusOptions() {
       return this.form && this.form.deviceId ? DEVICE_STATUS_OPTIONS : DEVICE_ENTRY_STATUS_OPTIONS
+    },
+    statusFilterOptions() {
+      return [
+        { key: 'all', value: undefined, label: '全部', count: this.total },
+        ...DEVICE_STATUS_OPTIONS.map(item => ({
+          key: item.value,
+          value: item.value,
+          label: item.label,
+          count: this.countDeviceByStatus(item.value)
+        }))
+      ]
     }
   },
   created() {
@@ -269,6 +322,13 @@ export default {
     resetQuery() {
       this.resetForm('queryForm')
       this.handleQuery()
+    },
+    setStatusFilter(status) {
+      this.queryParams.status = status
+      this.handleQuery()
+    },
+    countDeviceByStatus(status) {
+      return this.deviceList.filter(item => item.status === status).length
     },
     handleSelectionChange(selection) {
       this.ids = selection.map(item => item.deviceId)

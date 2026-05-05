@@ -1,121 +1,560 @@
-<p align="center">
-	<img alt="logo" src="https://oscimg.oschina.net/oscnet/up-d3d0a9303e11d522a06cd263f3079027715.png">
-</p>
-<h1 align="center" style="margin: 30px 0 30px; font-weight: bold;">RuoYi v3.9.2</h1>
-<h4 align="center">基于SpringBoot+Vue前后端分离的Java快速开发框架</h4>
-<p align="center">
-	<a href="https://gitee.com/y_project/RuoYi-Vue/stargazers"><img src="https://gitee.com/y_project/RuoYi-Vue/badge/star.svg?theme=dark"></a>
-	<a href="https://gitee.com/y_project/RuoYi-Vue"><img src="https://img.shields.io/badge/RuoYi-v3.9.2-brightgreen.svg"></a>
-	<a href="https://gitee.com/y_project/RuoYi-Vue/blob/master/LICENSE"><img src="https://img.shields.io/github/license/mashape/apistatus.svg"></a>
-</p>
+# 无人船虚拟仿真系统
 
-## 平台简介
+本项目基于 RuoYi-Vue 二次开发，面向高校课程设计、项目答辩和虚拟仿真演示场景，实现无人船巡防相关的信息管理、航线规划、任务模拟、结果归档和 AI 图像识别展示。
+
+系统不依赖真实无人船硬件，不进行真实航线下发和真实航行控制，重点是通过后台管理系统模拟无人船巡防业务流程，形成可演示、可讲解、可验收的完整业务闭环。
+
+## 1. 项目定位
+
+```text
+设备管理 -> 航线规划 -> 任务创建 -> 执行模拟 -> 结果归档 -> YOLO识别
+```
+
+项目目标：
+
+- 管理无人船设备档案和状态
+- 绘制并保存巡防航线
+- 创建巡防任务并模拟执行过程
+- 任务完成后自动生成巡防结果
+- 在结果页展示本地 YOLO 图像识别效果
+- 支持后台权限控制、操作日志和结果导出
+
+适用场景：
+
+- 无人船虚拟仿真课程展示
+- Java Web / Vue 前后端分离课程设计
+- 毕业设计或阶段性项目答辩
+- 无真实硬件条件下的功能演示
+
+## 2. 技术栈
+
+### 后端
+
+```text
+Java 17
+Spring Boot 4.0.3
+Spring Security
+JWT
+MyBatis
+PageHelper
+MySQL
+Redis
+Apache POI
+```
+
+### 前端
+
+```text
+Vue 2.6
+Vue Router
+Vuex
+Element UI
+Axios
+ECharts
+高德地图 JavaScript API
+```
+
+### AI 识别服务
+
+```text
+Python
+FastAPI
+Uvicorn
+Ultralytics YOLO
+Pillow
+```
+
+## 3. 主要功能
+
+### 3.1 首页总览
+
+首页展示系统核心数据：
+
+- 设备总数
+- 航线总数
+- 任务总数
+- 结果总数
+- 可用设备数量
+- 任务状态分布
+- 设备运行态势
+- 最近巡防任务
+- 最近巡防结果
+
+对应文件：
+
+```text
+ruoyi-ui/src/views/index.vue
+ruoyi-ui/src/api/patrol/overview.js
+ruoyi-admin/src/main/java/com/ruoyi/web/controller/system/PatrolOverviewController.java
+```
+
+### 3.2 无人船设备管理
+
+用于维护无人船基础档案和状态模拟。
+
+支持功能：
+
+- 设备新增、编辑、删除、查询
+- 设备编号唯一校验
+- 设备状态模拟：正常、维修中、离线、任务中、已报废
+- 设备详情查看
+- 关联历史任务查看
+- 执行中任务自动将设备状态切换为“任务中”
+- 任务完成或取消后设备状态自动恢复为“正常”
+
+核心文件：
+
+```text
+ruoyi-ui/src/views/patrol/device/index.vue
+ruoyi-admin/src/main/java/com/ruoyi/web/controller/system/PatrolDeviceController.java
+ruoyi-system/src/main/java/com/ruoyi/system/service/impl/PatrolDeviceServiceImpl.java
+```
+
+### 3.3 巡防航线管理
+
+用于绘制、保存和复用巡防航线。
+
+支持功能：
+
+- 基于高德地图点击绘制点位
+- 多点连线形成巡防航线
+- 未配置高德 Key 时自动切换为仿真画布模式
+- 点位新增、删除、拖拽、顺序调整
+- 航线名称、预计时长、航行高度、备注维护
+- 航线详情回显
+- 查看航线关联历史任务
+
+核心文件：
+
+```text
+ruoyi-ui/src/views/patrol/route/index.vue
+ruoyi-ui/src/components/SimMapEditor/index.vue
+ruoyi-ui/src/utils/amap.js
+ruoyi-admin/src/main/java/com/ruoyi/web/controller/system/PatrolRouteController.java
+```
+
+### 3.4 巡防任务管理
+
+用于创建巡防任务并模拟无人船执行过程。
+
+任务状态：
+
+```text
+待执行 pending
+执行中 running
+已完成 completed
+已取消 cancelled
+```
+
+支持功能：
+
+- 创建任务
+- 绑定无人船设备
+- 绑定巡防航线
+- 任务开始、取消、模拟完成
+- 执行进度模拟
+- 自动计算预计剩余时间
+- 地图显示航线和当前进度位置
+- 任务详情查看
+- 状态变更日志记录
+
+核心文件：
+
+```text
+ruoyi-ui/src/views/patrol/task/index.vue
+ruoyi-admin/src/main/java/com/ruoyi/web/controller/system/PatrolTaskController.java
+ruoyi-system/src/main/java/com/ruoyi/system/service/impl/PatrolTaskServiceImpl.java
+```
+
+### 3.5 巡防结果管理
+
+任务点击“模拟完成”后，系统自动生成巡防结果记录。
+
+支持功能：
+
+- 结果自动生成
+- 结果列表查询
+- 结果详情查看
+- 巡防概述、发现情况、处理情况、备注维护
+- 航线回显
+- Excel 导出
+- YOLO 识别结果展示
+
+核心文件：
+
+```text
+ruoyi-ui/src/views/patrol/result/index.vue
+ruoyi-admin/src/main/java/com/ruoyi/web/controller/system/PatrolResultController.java
+ruoyi-system/src/main/java/com/ruoyi/system/service/impl/PatrolResultServiceImpl.java
+```
+
+### 3.6 YOLO 图像识别
+
+本项目包含独立的本地 YOLO 服务：
+
+```text
+yolo-service/
+```
+
+结果页点击“YOLO识别”后，调用链路如下：
+
+```text
+结果管理页面
+  -> /system/result/{resultId}/ai-scan
+  -> RuoYi 后端读取上传图片或本地图片库
+  -> POST http://127.0.0.1:8008/detect
+  -> yolo-service 返回识别框和置信度
+  -> 后端保存 ai_recognition_json
+  -> 前端展示图片框选结果
+```
+
+详细说明见：
+
+```text
+yolo-service/README.md
+```
+
+## 4. 项目目录说明
+
+```text
+RuoYi-Vue/
+  ruoyi-admin/        # 后端启动模块，Controller 和配置文件
+  ruoyi-common/       # 通用工具、常量、注解
+  ruoyi-framework/    # 安全、配置、框架基础能力
+  ruoyi-system/       # 系统业务模块，包含 patrol 业务实体、Service、Mapper
+  ruoyi-quartz/       # 定时任务模块
+  ruoyi-generator/    # 代码生成模块
+  ruoyi-ui/           # Vue 前端项目
+  yolo-service/       # 本地 YOLO 图像识别服务
+  sql/                # 数据库初始化脚本
+  uploadPath/         # 上传文件和巡防图片库
+  artifacts/          # 运行日志、PPT 脚本、截图清单等辅助材料
+```
+
+## 5. 数据库初始化
+
+建议按以下顺序导入 SQL：
+
+```text
+sql/ry_20260321.sql
+sql/quartz.sql
+sql/patrol_simulation.sql
+```
+
+如果需要使用高德地图经纬度演示数据，再执行：
+
+```text
+sql/patrol_simulation_amap_reset.sql
+```
+
+业务表包括：
+
+```text
+patrol_device       无人船设备表
+patrol_route        巡防航线表
+patrol_task         巡防任务表
+patrol_task_log     任务状态流转日志表
+patrol_result       巡防结果表
+```
+
+菜单会挂载到：
+
+```text
+巡防仿真
+  设备管理
+  航线管理
+  任务管理
+  结果管理
+```
+
+## 6. 本地运行
+
+### 6.1 后端启动
+
+项目根目录执行：
+
+```powershell
 mvn -pl ruoyi-admin -am -DskipTests package
- java -jar .\ruoyi-admin\target\ruoyi-admin.jar                                                                            
-cd D:\IT\Project2026.4.16\RuoYi-Vue\yolo-service
-python -m uvicorn app:app --host 127.0.0.1 --port 8008  
-若依是一套全部开源的快速开发平台，毫无保留给个人及企业免费使用。
+java -jar .\ruoyi-admin\target\ruoyi-admin.jar
+```
 
-* 前端采用Vue、Element UI。
-* 后端采用Spring Boot、Spring Security、Redis & Jwt。
-* 权限认证使用Jwt，支持多终端认证系统。
-* 支持加载动态权限菜单，多方式轻松权限控制。
-* 高效率开发，使用代码生成器可以一键生成前后端代码。
-* 阿里云折扣场：[点我进入](http://aly.ruoyi.vip)，腾讯云秒杀场：[点我进入](http://txy.ruoyi.vip)&nbsp;&nbsp;
+默认后端地址：
 
-# 版本分支
+```text
+http://localhost:8080
+```
 
-RuoYi-Vue 后端项目提供 Spring Boot 2.x / 3.x / 4.x 多版本分支的并行维护。
+后端配置文件：
 
-| 名称             | 说明                      | 地址                                                   |
-| :--------------- | :------------------------ | :----------------------------------------------------- |
-| master 默认分支  | Spring Boot 4.x (JDK 17+) | https://gitee.com/y_project/RuoYi-Vue                  |
-| springboot3 分支 | Spring Boot 3.x (JDK 17+) | https://gitee.com/y_project/RuoYi-Vue/tree/springboot3 |
-| springboot2 分支 | Spring Boot 2.x (JDK 8+)  | https://gitee.com/y_project/RuoYi-Vue/tree/springboot2 |
+```text
+ruoyi-admin/src/main/resources/application.yml
+ruoyi-admin/src/main/resources/application-druid.yml
+```
 
-RuoYi-Vue 前端项目提供 Vue 2.x / 3.x / JavaScript TypeScript 版本均可混用搭配
+### 6.2 前端启动
 
-| 项目名称            | **RuoYi-Vue**                                                   | **RuoYi-Vue3**                                                        | **RuoYi-Vue3-TypeScript**                                                             |
-| :------------------ | :-------------------------------------------------------------------- | :-------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
-| **前端框架**  | Vue 2                                                                 | Vue 3                                                                       | Vue 3                                                                                       |
-| **脚本语言**  | JavaScript                                                            | JavaScript                                                                  | TypeScript                                                                                  |
-| **构建工具**  | Vue CLI                                                               | Vite                                                                        | Vite                                                                                        |
-| **UI 组件库** | Element UI                                                            | Element Plus                                                                | Element Plus                                                                                |
-| **状态管理**  | Vuex                                                                  | Pinia                                                                       | Pinia                                                                                       |
-| **路由管理**  | Vue Router 3                                                          | Vue Router 4                                                                | Vue Router 4                                                                                |
-| **核心特点**  | 1. 技术栈经典稳定`<br>`2. 社区资料丰富`<br>`3. 当前维护重心已转移 | 1. 现代前端技术栈`<br>`2. 开发体验与性能更优`<br>`3. 官方主推的活跃版本 | 1. 类型加持，减少沟通成本`<br>`2. 开发时有提示，效率更高`<br>`3. 多人协作企业级开发项目 |
-| **仓库地址**  | [RuoYi-Vue](https://gitee.com/y_project/RuoYi-Vue)                       | [RuoYi-Vue3](https://gitcode.com/yangzongzhuan/RuoYi-Vue3)                     | [RuoYi-Vue3-TypeScript](https://gitcode.com/yangzongzhuan/RuoYi-Vue3/tree/typescript)          |
+进入前端目录：
 
-## 内置功能
+```powershell
+cd ruoyi-ui
+npm install
+npm run dev
+```
 
-1. 用户管理：用户是系统操作者，该功能主要完成系统用户配置。
-2. 部门管理：配置系统组织机构（公司、部门、小组），树结构展现支持数据权限。
-3. 岗位管理：配置系统用户所属担任职务。
-4. 菜单管理：配置系统菜单，操作权限，按钮权限标识等。
-5. 角色管理：角色菜单权限分配、设置角色按机构进行数据范围权限划分。
-6. 字典管理：对系统中经常使用的一些较为固定的数据进行维护。
-7. 参数管理：对系统动态配置常用参数。
-8. 通知公告：系统通知公告信息发布维护。
-9. 操作日志：系统正常操作日志记录和查询；系统异常信息日志记录和查询。
-10. 登录日志：系统登录日志记录查询包含登录异常。
-11. 在线用户：当前系统中活跃用户状态监控。
-12. 定时任务：在线（添加、修改、删除)任务调度包含执行结果日志。
-13. 代码生成：前后端代码的生成（java、html、xml、sql）支持CRUD下载 。
-14. 系统接口：根据业务代码自动生成相关的api接口文档。
-15. 服务监控：监视当前系统CPU、内存、磁盘、堆栈等相关信息。
-16. 缓存监控：对系统的缓存信息查询，命令统计等。
-17. 在线构建器：拖动表单元素生成相应的HTML代码。
-18. 连接池监视：监视当前系统数据库连接池状态，可进行分析SQL找出系统性能瓶颈。
+前端开发环境配置：
 
-## 在线体验
+```text
+ruoyi-ui/.env.development
+ruoyi-ui/vue.config.js
+```
 
-- admin/admin123
-- 陆陆续续收到一些打赏，为了更好的体验已用于演示服务器升级。谢谢各位小伙伴。
+当前系统标题配置为：
 
-演示地址：http://vue.ruoyi.vip
-文档地址：http://doc.ruoyi.vip
+```text
+VUE_APP_TITLE = 无人船虚拟仿真系统
+```
 
-## 演示图
+### 6.3 YOLO 服务启动
 
-<table>
-    <tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/cd1f90be5f2684f4560c9519c0f2a232ee8.jpg"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/1cbcf0e6f257c7d3a063c0e3f2ff989e4b3.jpg"/></td>
-    </tr>
-    <tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-8074972883b5ba0622e13246738ebba237a.png"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-9f88719cdfca9af2e58b352a20e23d43b12.png"/></td>
-    </tr>
-    <tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-39bf2584ec3a529b0d5a3b70d15c9b37646.png"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-936ec82d1f4872e1bc980927654b6007307.png"/></td>
-    </tr>
-	<tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-b2d62ceb95d2dd9b3fbe157bb70d26001e9.png"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-d67451d308b7a79ad6819723396f7c3d77a.png"/></td>
-    </tr>	 
-    <tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/5e8c387724954459291aafd5eb52b456f53.jpg"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/644e78da53c2e92a95dfda4f76e6d117c4b.jpg"/></td>
-    </tr>
-	<tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-8370a0d02977eebf6dbf854c8450293c937.png"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-49003ed83f60f633e7153609a53a2b644f7.png"/></td>
-    </tr>
-	<tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-d4fe726319ece268d4746602c39cffc0621.png"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-c195234bbcd30be6927f037a6755e6ab69c.png"/></td>
-    </tr>
-    <tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/b6115bc8c31de52951982e509930b20684a.jpg"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-5e4daac0bb59612c5038448acbcef235e3a.png"/></td>
-    </tr>
-</table>
+进入 YOLO 服务目录：
 
-## 若依前后端分离交流群
+```powershell
+cd yolo-service
+python -m pip install -r requirements.txt
+python -m uvicorn app:app --host 127.0.0.1 --port 8008
+```
 
-QQ群： [![加入QQ群](https://img.shields.io/badge/已满-937441-blue.svg)](https://jq.qq.com/?_wv=1027&k=5bVB1og) [![加入QQ群](https://img.shields.io/badge/已满-887144332-blue.svg)](https://jq.qq.com/?_wv=1027&k=5eiA4DH) [![加入QQ群](https://img.shields.io/badge/已满-180251782-blue.svg)](https://jq.qq.com/?_wv=1027&k=5AxMKlC) [![加入QQ群](https://img.shields.io/badge/已满-104180207-blue.svg)](https://jq.qq.com/?_wv=1027&k=51G72yr) [![加入QQ群](https://img.shields.io/badge/已满-186866453-blue.svg)](https://jq.qq.com/?_wv=1027&k=VvjN2nvu) [![加入QQ群](https://img.shields.io/badge/已满-201396349-blue.svg)](https://jq.qq.com/?_wv=1027&k=5vYAqA05) [![加入QQ群](https://img.shields.io/badge/已满-101456076-blue.svg)](https://jq.qq.com/?_wv=1027&k=kOIINEb5) [![加入QQ群](https://img.shields.io/badge/已满-101539465-blue.svg)](https://jq.qq.com/?_wv=1027&k=UKtX5jhs) [![加入QQ群](https://img.shields.io/badge/已满-264312783-blue.svg)](https://jq.qq.com/?_wv=1027&k=EI9an8lJ) [![加入QQ群](https://img.shields.io/badge/已满-167385320-blue.svg)](https://jq.qq.com/?_wv=1027&k=SWCtLnMz) [![加入QQ群](https://img.shields.io/badge/已满-104748341-blue.svg)](https://jq.qq.com/?_wv=1027&k=96Dkdq0k) [![加入QQ群](https://img.shields.io/badge/已满-160110482-blue.svg)](https://jq.qq.com/?_wv=1027&k=0fsNiYZt) [![加入QQ群](https://img.shields.io/badge/已满-170801498-blue.svg)](https://jq.qq.com/?_wv=1027&k=7xw4xUG1) [![加入QQ群](https://img.shields.io/badge/已满-108482800-blue.svg)](https://jq.qq.com/?_wv=1027&k=eCx8eyoJ) [![加入QQ群](https://img.shields.io/badge/已满-101046199-blue.svg)](https://jq.qq.com/?_wv=1027&k=SpyH2875) [![加入QQ群](https://img.shields.io/badge/已满-136919097-blue.svg)](https://jq.qq.com/?_wv=1027&k=tKEt51dz) [![加入QQ群](https://img.shields.io/badge/已满-143961921-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=0vBbSb0ztbBgVtn3kJS-Q4HUNYwip89G&authKey=8irq5PhutrZmWIvsUsklBxhj57l%2F1nOZqjzigkXZVoZE451GG4JHPOqW7AW6cf0T&noverify=0&group_code=143961921) [![加入QQ群](https://img.shields.io/badge/已满-174951577-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=ZFAPAbp09S2ltvwrJzp7wGlbopsc0rwi&authKey=HB2cxpxP2yspk%2Bo3WKTBfktRCccVkU26cgi5B16u0KcAYrVu7sBaE7XSEqmMdFQp&noverify=0&group_code=174951577) [![加入QQ群](https://img.shields.io/badge/已满-161281055-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=Fn2aF5IHpwsy8j6VlalNJK6qbwFLFHat&authKey=uyIT%2B97x2AXj3odyXpsSpVaPMC%2Bidw0LxG5MAtEqlrcBcWJUA%2FeS43rsF1Tg7IRJ&noverify=0&group_code=161281055) [![加入QQ群](https://img.shields.io/badge/已满-138988063-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=XIzkm_mV2xTsUtFxo63bmicYoDBA6Ifm&authKey=dDW%2F4qsmw3x9govoZY9w%2FoWAoC4wbHqGal%2BbqLzoS6VBarU8EBptIgPKN%2FviyC8j&noverify=0&group_code=138988063) [![加入QQ群](https://img.shields.io/badge/已满-151450850-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=DkugnCg68PevlycJSKSwjhFqfIgrWWwR&authKey=pR1Pa5lPIeGF%2FFtIk6d%2FGB5qFi0EdvyErtpQXULzo03zbhopBHLWcuqdpwY241R%2F&noverify=0&group_code=151450850) [![加入QQ群](https://img.shields.io/badge/已满-224622315-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=F58bgRa-Dp-rsQJThiJqIYv8t4-lWfXh&authKey=UmUs4CVG5OPA1whvsa4uSespOvyd8%2FAr9olEGaWAfdLmfKQk%2FVBp2YU3u2xXXt76&noverify=0&group_code=224622315) [![加入QQ群](https://img.shields.io/badge/已满-287842588-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=Nxb2EQ5qozWa218Wbs7zgBnjLSNk_tVT&authKey=obBKXj6SBKgrFTJZx0AqQnIYbNOvBB2kmgwWvGhzxR67RoRr84%2Bus5OadzMcdJl5&noverify=0&group_code=287842588) [![加入QQ群](https://img.shields.io/badge/已满-187944233-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=numtK1M_I4eVd2Gvg8qtbuL8JgX42qNh&authKey=giV9XWMaFZTY%2FqPlmWbkB9g3fi0Ev5CwEtT9Tgei0oUlFFCQLDp4ozWRiVIzubIm&noverify=0&group_code=187944233) [![加入QQ群](https://img.shields.io/badge/已满-228578329-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=G6r5KGCaa3pqdbUSXNIgYloyb8e0_L0D&authKey=4w8tF1eGW7%2FedWn%2FHAypQksdrML%2BDHolQSx7094Agm7Luakj9EbfPnSTxSi2T1LQ&noverify=0&group_code=228578329) [![加入QQ群](https://img.shields.io/badge/已满-191164766-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=GsOo-OLz53J8y_9TPoO6XXSGNRTgbFxA&authKey=R7Uy%2Feq%2BZsoKNqHvRKhiXpypW7DAogoWapOawUGHokJSBIBIre2%2FoiAZeZBSLuBc&noverify=0&group_code=191164766) [![加入QQ群](https://img.shields.io/badge/已满-174569686-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=PmYavuzsOthVqfdAPbo4uAeIbu7Ttjgc&authKey=p52l8%2FXa4PS1JcEmS3VccKSwOPJUZ1ZfQ69MEKzbrooNUljRtlKjvsXf04bxNp3G&noverify=0&group_code=174569686) [![加入QQ群](https://img.shields.io/badge/127358632-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=M9y5NjAl44lAL_Vh2crmEehZU_PMU6KS&authKey=ZSDz8hEREWSaPuxQV3gEwqGIaGjfRNnkB4rJjf0IvXhrSUGSGwQFmBA%2Boe8HFxyl&noverify=0&group_code=127358632) 点击按钮入群。# Unmanned-Ship-Simulation
+健康检查：
 
-# Unmanned-Ship-Simulation
+```powershell
+Invoke-RestMethod http://127.0.0.1:8008/health
+```
 
-# Unmanned-Ship-Simulation
+默认识别接口：
+
+```text
+http://127.0.0.1:8008/detect
+```
+
+后端配置位置：
+
+```yaml
+patrol:
+  ai:
+    yolo:
+      url: http://127.0.0.1:8008/detect
+      timeout: 60000
+```
+
+## 7. 登录账号
+
+默认管理员账号：
+
+```text
+admin / admin123
+```
+
+管理员拥有全部功能权限。
+
+普通用户主要用于查看演示，无新增、编辑、删除权限。
+
+## 8. 高德地图配置
+
+前端高德地图配置位于：
+
+```text
+ruoyi-ui/.env.development
+```
+
+相关配置：
+
+```text
+VUE_APP_AMAP_KEY
+VUE_APP_AMAP_SECURITY_CODE
+VUE_APP_AMAP_CENTER
+```
+
+如果没有配置高德 Key，系统会自动切换到仿真画布模式，仍然可以完成航线绘制、航线回显和任务进度展示。
+
+## 9. 巡防图片库
+
+YOLO 识别使用的默认图片库：
+
+```text
+uploadPath/patrol-library
+```
+
+目录优先级：
+
+```text
+patrol-library/
+  tasks/{taskId}/      # 指定任务图片
+  routes/{routeId}/    # 指定航线图片
+  default/             # 默认兜底图片
+```
+
+当前项目已包含示例图片：
+
+```text
+uploadPath/patrol-library/default/boat.png
+```
+
+支持格式：
+
+```text
+jpg, jpeg, png, bmp, gif
+```
+
+## 10. 课堂无法运行时的截图展示
+
+如果课堂环境不能启动后端、前端、数据库或 YOLO 服务，可以使用截图版 PPT 展示。
+
+已生成 PPT：
+
+```text
+无人船虚拟仿真系统_截图展示版PPT.pptx
+```
+
+截图清单：
+
+```text
+artifacts/ppt-screenshots/README.md
+```
+
+建议至少准备以下 7 张截图：
+
+```text
+01_home_overview.png       首页总览
+02_device_list_detail.png  设备管理
+03_route_editor.png        航线规划
+04_task_create.png         任务创建
+05_task_simulation.png     任务执行模拟
+07_result_detail.png       巡防结果详情
+08_yolo_scan.png           YOLO识别结果
+```
+
+截图放入：
+
+```text
+artifacts/ppt-screenshots/
+```
+
+然后重新生成 PPT：
+
+```powershell
+python artifacts\create_usv_screenshot_ppt.py
+```
+
+## 11. 推荐演示顺序
+
+课堂或答辩建议按以下顺序讲：
+
+```text
+1. 首页总览
+2. 设备管理
+3. 航线规划
+4. 任务创建
+5. 任务执行模拟
+6. 任务详情和状态日志
+7. 巡防结果自动归档
+8. YOLO 图像识别
+9. 权限、日志、导出能力
+10. 代码结构和数据库设计
+```
+
+讲解重点：
+
+- 这是一个无人船巡防业务闭环系统
+- 不依赖真实无人船硬件，属于虚拟仿真和信息化管理系统
+- 设备、航线、任务、结果之间存在清晰的数据关系
+- 任务完成后自动生成结果，体现业务闭环
+- YOLO 识别作为结果分析拓展能力
+
+## 12. 常见问题
+
+### 12.1 前端地图无法显示
+
+可能原因：
+
+- 高德地图 Key 未配置
+- 网络无法访问高德地图脚本
+- 安全密钥配置不正确
+
+处理方式：
+
+- 检查 `ruoyi-ui/.env.development`
+- 使用仿真画布模式继续演示
+
+### 12.2 点击 YOLO 识别失败
+
+可能原因：
+
+- `yolo-service` 未启动
+- 端口不是 `8008`
+- Python 依赖缺失
+- 图片库没有图片
+
+处理方式：
+
+```powershell
+cd yolo-service
+python -m uvicorn app:app --host 127.0.0.1 --port 8008
+Invoke-RestMethod http://127.0.0.1:8008/health
+```
+
+并确认存在图片：
+
+```text
+uploadPath/patrol-library/default/boat.png
+```
+
+### 12.3 任务无法开始
+
+检查：
+
+- 绑定设备是否为“正常”
+- 设备是否已有未完成任务
+- 航线是否已有未完成任务占用
+- 任务开始时间是否早于当前时间
+
+### 12.4 任务无法删除
+
+系统限制：
+
+```text
+仅已完成或已取消任务允许删除
+```
+
+待执行或执行中的任务应先取消或完成。
+
+## 13. 答辩说明口径
+
+可以这样介绍项目：
+
+```text
+本系统是一个基于 RuoYi-Vue 二次开发的无人船虚拟仿真系统。系统不连接真实无人船硬件，而是通过设备管理、航线规划、任务模拟、结果归档和 YOLO 图像识别，完整模拟无人船巡防业务流程。前端使用 Vue 和 Element UI 实现交互界面，后端使用 Spring Boot 和 MyBatis 完成业务逻辑、权限控制和数据持久化，AI 识别部分通过独立 FastAPI 服务接入 YOLO 模型，最终在结果页面展示识别框和置信度。
+```
+
+## 14. 当前成果
+
+已完成内容：
+
+- 首页总览
+- 设备管理
+- 航线管理
+- 任务管理
+- 结果管理
+- 任务执行模拟
+- 结果自动归档
+- YOLO 识别服务
+- 巡防图片库
+- 菜单和权限脚本
+- 截图展示版 PPT
+
+后续可扩展方向：
+
+- 接入真实无人船传感器数据
+- 增加 WebSocket 实时轨迹推送
+- 训练水面漂浮物专用 YOLO 模型
+- 增加电子围栏、异常告警和统计报表
+- 增加仿真回放录像导出

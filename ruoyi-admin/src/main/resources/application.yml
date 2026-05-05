@@ -6,8 +6,8 @@ ruoyi:
   version: 3.9.2
   # 版权年份
   copyrightYear: 2026
-  # 文件路径 示例（ Windows配置D:/ruoyi/uploadPath，Linux配置 /home/ruoyi/uploadPath）
-  profile: D:/ruoyi/uploadPath
+  # 文件路径。默认使用当前启动目录下的 uploadPath
+  profile: ${user.dir}/uploadPath
   # 获取ip地址开关
   addressEnabled: false
   # 验证码类型 math 数字计算 char 字符验证
@@ -22,7 +22,7 @@ patrol:
       # 请求超时时间，毫秒
       timeout: 60000
     image-library:
-      # 巡防图片库根目录。留空时默认使用 D:/ruoyi/uploadPath/patrol-library
+      # 巡防图片库根目录。留空时默认使用 ${ruoyi.profile}/patrol-library
       path:
 
 # 开发环境配置

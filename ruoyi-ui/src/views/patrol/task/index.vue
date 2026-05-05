@@ -1,88 +1,130 @@
 <template>
-  <div class="app-container">
-    <el-form v-show="showSearch" ref="queryForm" :model="queryParams" :inline="true" size="small" label-width="84px">
-      <el-form-item label="任务名称" prop="taskName">
-        <el-input v-model="queryParams.taskName" placeholder="请输入任务名称" clearable @keyup.enter.native="handleQuery" />
-      </el-form-item>
-      <el-form-item label="执行人" prop="executorName">
-        <el-input v-model="queryParams.executorName" placeholder="请输入执行人" clearable @keyup.enter.native="handleQuery" />
-      </el-form-item>
-      <el-form-item label="设备名称" prop="deviceName">
-        <el-input v-model="queryParams.deviceName" placeholder="请输入设备名称" clearable @keyup.enter.native="handleQuery" />
-      </el-form-item>
-      <el-form-item label="任务状态" prop="status">
-        <el-select v-model="queryParams.status" placeholder="请选择状态" clearable style="width: 180px">
-          <el-option v-for="item in taskStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="开始时间">
-        <el-date-picker
-          v-model="dateRange"
-          style="width: 240px"
-          value-format="yyyy-MM-dd HH:mm:ss"
-          type="daterange"
-          range-separator="-"
-          start-placeholder="开始时间"
-          end-placeholder="结束时间"
-          :default-time="['00:00:00', '23:59:59']"
-        />
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
-        <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
-      </el-form-item>
-    </el-form>
+  <div class="app-container patrol-page">
+    <div class="patrol-page-head">
+      <div>
+        <span class="patrol-page-kicker">任务调度</span>
+        <h2>巡防任务管理</h2>
+        <p>从任务创建、启动、执行模拟到完成归档，集中查看每条巡防任务的状态和执行进度。</p>
+      </div>
+      <div class="patrol-head-metrics">
+        <div class="patrol-mini-stat">
+          <span>任务总数</span>
+          <strong>{{ total }}</strong>
+        </div>
+        <div class="patrol-mini-stat">
+          <span>当前页执行中</span>
+          <strong>{{ countTaskByStatus('running') }}</strong>
+        </div>
+        <div class="patrol-mini-stat">
+          <span>平均进度</span>
+          <strong>{{ avgTaskProgress }}%</strong>
+        </div>
+      </div>
+    </div>
 
-    <el-row :gutter="10" class="mb8">
+    <div v-show="showSearch" class="patrol-filter-card">
+      <el-form ref="queryForm" :model="queryParams" :inline="true" size="small" label-width="84px">
+        <el-form-item label="任务名称" prop="taskName">
+          <el-input v-model="queryParams.taskName" placeholder="请输入任务名称" clearable @keyup.enter.native="handleQuery" />
+        </el-form-item>
+        <el-form-item label="执行人" prop="executorName">
+          <el-input v-model="queryParams.executorName" placeholder="请输入执行人" clearable @keyup.enter.native="handleQuery" />
+        </el-form-item>
+        <el-form-item label="设备名称" prop="deviceName">
+          <el-input v-model="queryParams.deviceName" placeholder="请输入设备名称" clearable @keyup.enter.native="handleQuery" />
+        </el-form-item>
+        <el-form-item label="任务状态" prop="status">
+          <el-select v-model="queryParams.status" placeholder="请选择状态" clearable style="width: 180px">
+            <el-option v-for="item in taskStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="开始时间">
+          <el-date-picker
+            v-model="dateRange"
+            style="width: 240px"
+            value-format="yyyy-MM-dd HH:mm:ss"
+            type="daterange"
+            range-separator="-"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            :default-time="['00:00:00', '23:59:59']"
+          />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
+          <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
+
+    <div class="patrol-status-tabs">
+      <button
+        v-for="item in statusFilterOptions"
+        :key="item.key"
+        type="button"
+        class="patrol-status-chip"
+        :class="{ 'is-active': item.value ? item.value === queryParams.status : !queryParams.status }"
+        @click="setTaskStatusFilter(item.value)"
+      >
+        <span>{{ item.label }}</span>
+        <strong>{{ item.count }}</strong>
+      </button>
+    </div>
+
+    <div class="patrol-toolbar">
+      <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
         <el-button type="primary" plain icon="el-icon-plus" size="mini" @click="handleAdd" v-hasPermi="['system:task:add']">新增</el-button>
       </el-col>
       <el-col :span="1.5">
         <el-button type="danger" plain icon="el-icon-delete" size="mini" :disabled="deleteDisabled" @click="handleDelete()" v-hasPermi="['system:task:remove']">删除</el-button>
       </el-col>
+      </el-row>
       <right-toolbar :showSearch.sync="showSearch" @queryTable="getList"></right-toolbar>
-    </el-row>
+    </div>
 
-    <el-table v-loading="loading" :data="taskList" @selection-change="handleSelectionChange">
-      <el-table-column type="selection" width="55" align="center" />
-      <el-table-column label="任务编号" prop="taskNo" min-width="150" show-overflow-tooltip />
-      <el-table-column label="任务名称" prop="taskName" min-width="180" show-overflow-tooltip>
-        <template slot-scope="scope">
-          <el-button type="text" class="task-name-link" @click="handleDetail(scope.row)" v-hasPermi="['system:task:query']">
-            {{ scope.row.taskName }}
-          </el-button>
-        </template>
-      </el-table-column>
-      <el-table-column label="执行人" prop="executorName" width="110" />
-      <el-table-column label="无人船设备" prop="deviceName" min-width="140" />
-      <el-table-column label="巡防航线" prop="routeName" min-width="160" />
-      <el-table-column label="任务状态" align="center" width="110">
-        <template slot-scope="scope">
-          <el-tag size="small" :type="taskStatusMeta(scope.row.status).type">{{ taskStatusMeta(scope.row.status).label }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="执行进度" align="center" min-width="170">
-        <template slot-scope="scope">
-          <el-progress :percentage="scope.row.progress || 0" :stroke-width="10" :show-text="true" />
-        </template>
-      </el-table-column>
-      <el-table-column label="计划开始" align="center" width="170">
-        <template slot-scope="scope">
-          <span>{{ parseTime(scope.row.plannedStartTime) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" width="440" class-name="small-padding fixed-width">
-        <template slot-scope="scope">
-          <el-button size="mini" type="text" icon="el-icon-view" @click="handleDetail(scope.row)" v-hasPermi="['system:task:query']">详情</el-button>
-          <el-button v-if="canEdit(scope.row)" size="mini" type="text" icon="el-icon-edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:task:edit']">编辑</el-button>
-          <el-button v-if="canStart(scope.row)" size="mini" type="text" icon="el-icon-video-play" @click="handleStart(scope.row)" v-hasPermi="['system:task:edit']">开始任务</el-button>
-          <el-button v-if="canAdjustProgress(scope.row)" size="mini" type="text" icon="el-icon-data-line" @click="handleProgress(scope.row)" v-hasPermi="['system:task:edit']">执行模拟</el-button>
-          <el-button v-if="canComplete(scope.row)" size="mini" type="text" icon="el-icon-circle-check" @click="handleComplete(scope.row)" v-hasPermi="['system:task:edit']">模拟完成</el-button>
-          <el-button v-if="canCancel(scope.row)" size="mini" type="text" icon="el-icon-close" @click="handleCancel(scope.row)" v-hasPermi="['system:task:edit']">取消任务</el-button>
-          <el-button v-if="canDelete(scope.row)" size="mini" type="text" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['system:task:remove']">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="patrol-list-card">
+      <el-table v-loading="loading" :data="taskList" @selection-change="handleSelectionChange">
+        <el-table-column type="selection" width="55" align="center" />
+        <el-table-column label="任务编号" prop="taskNo" min-width="150" show-overflow-tooltip />
+        <el-table-column label="任务名称" prop="taskName" min-width="180" show-overflow-tooltip>
+          <template slot-scope="scope">
+            <el-button type="text" class="task-name-link" @click="handleDetail(scope.row)" v-hasPermi="['system:task:query']">
+              {{ scope.row.taskName }}
+            </el-button>
+          </template>
+        </el-table-column>
+        <el-table-column label="执行人" prop="executorName" width="110" />
+        <el-table-column label="无人船设备" prop="deviceName" min-width="140" />
+        <el-table-column label="巡防航线" prop="routeName" min-width="160" />
+        <el-table-column label="任务状态" align="center" width="110">
+          <template slot-scope="scope">
+            <el-tag size="small" :type="taskStatusMeta(scope.row.status).type">{{ taskStatusMeta(scope.row.status).label }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="执行进度" align="center" min-width="170">
+          <template slot-scope="scope">
+            <el-progress :percentage="scope.row.progress || 0" :stroke-width="10" :show-text="true" />
+          </template>
+        </el-table-column>
+        <el-table-column label="计划开始" align="center" width="170">
+          <template slot-scope="scope">
+            <span>{{ parseTime(scope.row.plannedStartTime) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" align="center" width="440" class-name="small-padding fixed-width">
+          <template slot-scope="scope">
+            <el-button size="mini" type="text" icon="el-icon-view" @click="handleDetail(scope.row)" v-hasPermi="['system:task:query']">详情</el-button>
+            <el-button v-if="canEdit(scope.row)" size="mini" type="text" icon="el-icon-edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:task:edit']">编辑</el-button>
+            <el-button v-if="canStart(scope.row)" size="mini" type="text" icon="el-icon-video-play" @click="handleStart(scope.row)" v-hasPermi="['system:task:edit']">开始任务</el-button>
+            <el-button v-if="canAdjustProgress(scope.row)" size="mini" type="text" icon="el-icon-data-line" @click="handleProgress(scope.row)" v-hasPermi="['system:task:edit']">执行模拟</el-button>
+            <el-button v-if="canComplete(scope.row)" size="mini" type="text" icon="el-icon-circle-check" @click="handleComplete(scope.row)" v-hasPermi="['system:task:edit']">模拟完成</el-button>
+            <el-button v-if="canCancel(scope.row)" size="mini" type="text" icon="el-icon-close" @click="handleCancel(scope.row)" v-hasPermi="['system:task:edit']">取消任务</el-button>
+            <el-button v-if="canDelete(scope.row)" size="mini" type="text" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['system:task:remove']">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
 
     <pagination v-show="total > 0" :total="total" :page.sync="queryParams.pageNum" :limit.sync="queryParams.pageSize" @pagination="getList" />
 
@@ -172,6 +214,9 @@
             <div class="progress-desc">预计剩余：{{ calcRemaining(progressTask.estimatedDuration, progressForm.progress) }} 分钟</div>
             <el-progress class="progress-meter" :percentage="progressForm.progress" :stroke-width="12" />
             <el-slider v-model="progressForm.progress" :min="0" :max="99" show-input @input="handleManualProgressInput"></el-slider>
+            <div class="progress-presets">
+              <el-button v-for="item in progressPresets" :key="item" size="mini" plain @click="setProgressPreset(item)">{{ item }}%</el-button>
+            </div>
             <div class="progress-actions">
               <el-button icon="el-icon-video-play" :disabled="progressAutoPlaying || progressForm.progress >= 99" @click="startProgressSimulation">自动模拟</el-button>
               <el-button icon="el-icon-video-pause" :disabled="!progressAutoPlaying" @click="stopProgressSimulation">暂停</el-button>
@@ -270,6 +315,7 @@ export default {
       title: '',
       dateRange: [],
       taskStatusOptions: TASK_STATUS_OPTIONS,
+      progressPresets: [25, 50, 75, 99],
       deviceOptions: [],
       routeOptions: [],
       optionLoading: false,
@@ -318,6 +364,24 @@ export default {
   computed: {
     deleteDisabled() {
       return !this.selectedTasks.length || this.selectedTasks.some(item => !this.canDelete(item))
+    },
+    statusFilterOptions() {
+      return [
+        { key: 'all', value: undefined, label: '全部', count: this.total },
+        ...TASK_STATUS_OPTIONS.map(item => ({
+          key: item.value,
+          value: item.value,
+          label: item.label,
+          count: this.countTaskByStatus(item.value)
+        }))
+      ]
+    },
+    avgTaskProgress() {
+      if (!this.taskList.length) {
+        return 0
+      }
+      const totalProgress = this.taskList.reduce((sum, item) => sum + Number(item.progress || 0), 0)
+      return Math.round(totalProgress / this.taskList.length)
     },
     selectedRoute() {
       return this.routeOptions.find(item => item.routeId === this.form.routeId) || {}
@@ -411,6 +475,13 @@ export default {
       this.dateRange = []
       this.resetForm('queryForm')
       this.handleQuery()
+    },
+    setTaskStatusFilter(status) {
+      this.queryParams.status = status
+      this.handleQuery()
+    },
+    countTaskByStatus(status) {
+      return this.taskList.filter(item => item.status === status).length
     },
     handleSelectionChange(selection) {
       this.selectedTasks = selection
@@ -527,6 +598,10 @@ export default {
     },
     handleManualProgressInput() {
       this.stopProgressSimulation()
+    },
+    setProgressPreset(progress) {
+      this.stopProgressSimulation()
+      this.progressForm.progress = this.normalizeProgress(progress)
     },
     handleComplete(row) {
       this.$modal.confirm(`确认模拟完成任务“${row.taskName}”吗？确认后系统将自动生成一条巡防结果记录。`).then(() => completeTask(row.taskId)).then(() => {
@@ -681,6 +756,17 @@ export default {
 
 .progress-meter {
   margin: 16px 0 10px;
+}
+
+.progress-presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.progress-presets .el-button {
+  margin-left: 0;
 }
 
 .progress-actions {

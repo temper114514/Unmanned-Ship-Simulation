@@ -1,16 +1,41 @@
 <template>
-  <div class="app-container">
-    <el-form v-show="showSearch" ref="queryForm" :model="queryParams" :inline="true" size="small" label-width="84px">
-      <el-form-item label="航线名称" prop="routeName">
-        <el-input v-model="queryParams.routeName" placeholder="请输入航线名称" clearable @keyup.enter.native="handleQuery" />
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
-        <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
-      </el-form-item>
-    </el-form>
+  <div class="app-container patrol-page">
+    <div class="patrol-page-head">
+      <div>
+        <span class="patrol-page-kicker">航线模板</span>
+        <h2>巡防航线管理</h2>
+        <p>维护可复用的巡防路线、点位数量和预计时长，为任务创建和仿真回放提供统一模板。</p>
+      </div>
+      <div class="patrol-head-metrics">
+        <div class="patrol-mini-stat">
+          <span>航线总数</span>
+          <strong>{{ total }}</strong>
+        </div>
+        <div class="patrol-mini-stat">
+          <span>当前页点位</span>
+          <strong>{{ routePointTotal }}</strong>
+        </div>
+        <div class="patrol-mini-stat">
+          <span>平均时长</span>
+          <strong>{{ avgRouteDuration }}</strong>
+        </div>
+      </div>
+    </div>
 
-    <el-row :gutter="10" class="mb8">
+    <div v-show="showSearch" class="patrol-filter-card">
+      <el-form ref="queryForm" :model="queryParams" :inline="true" size="small" label-width="84px">
+        <el-form-item label="航线名称" prop="routeName">
+          <el-input v-model="queryParams.routeName" placeholder="请输入航线名称" clearable @keyup.enter.native="handleQuery" />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
+          <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
+
+    <div class="patrol-toolbar">
+      <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
         <el-button type="primary" plain icon="el-icon-plus" size="mini" @click="handleAdd" v-hasPermi="['system:route:add']">新增</el-button>
       </el-col>
@@ -20,34 +45,37 @@
       <el-col :span="1.5">
         <el-button type="danger" plain icon="el-icon-delete" size="mini" :disabled="multiple" @click="handleDelete()" v-hasPermi="['system:route:remove']">删除</el-button>
       </el-col>
+      </el-row>
       <right-toolbar :showSearch.sync="showSearch" @queryTable="getList"></right-toolbar>
-    </el-row>
+    </div>
 
-    <el-table v-loading="loading" :data="routeList" @selection-change="handleSelectionChange">
-      <el-table-column type="selection" width="55" align="center" />
-      <el-table-column label="航线名称" prop="routeName" min-width="180">
-        <template slot-scope="scope">
-          <el-button type="text" class="route-name-link" @click="handleDetail(scope.row)" v-hasPermi="['system:route:query']">
-            {{ scope.row.routeName }}
-          </el-button>
-        </template>
-      </el-table-column>
-      <el-table-column label="预计时长(分钟)" prop="estimatedDuration" align="center" width="130" />
-      <el-table-column label="航行高度(米)" prop="navigationHeight" align="center" width="130" />
-      <el-table-column label="点位数" prop="pointCount" align="center" width="100" />
-      <el-table-column label="更新时间" prop="updateTime" align="center" width="170">
-        <template slot-scope="scope">
-          <span>{{ parseTime(scope.row.updateTime) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" width="240" class-name="small-padding fixed-width">
-        <template slot-scope="scope">
-          <el-button size="mini" type="text" icon="el-icon-view" @click="handleDetail(scope.row)" v-hasPermi="['system:route:query']">详情</el-button>
-          <el-button size="mini" type="text" icon="el-icon-edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:route:edit']">修改</el-button>
-          <el-button size="mini" type="text" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['system:route:remove']">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="patrol-list-card">
+      <el-table v-loading="loading" :data="routeList" @selection-change="handleSelectionChange">
+        <el-table-column type="selection" width="55" align="center" />
+        <el-table-column label="航线名称" prop="routeName" min-width="180">
+          <template slot-scope="scope">
+            <el-button type="text" class="route-name-link" @click="handleDetail(scope.row)" v-hasPermi="['system:route:query']">
+              {{ scope.row.routeName }}
+            </el-button>
+          </template>
+        </el-table-column>
+        <el-table-column label="预计时长(分钟)" prop="estimatedDuration" align="center" width="130" />
+        <el-table-column label="航行高度(米)" prop="navigationHeight" align="center" width="130" />
+        <el-table-column label="点位数" prop="pointCount" align="center" width="100" />
+        <el-table-column label="更新时间" prop="updateTime" align="center" width="170">
+          <template slot-scope="scope">
+            <span>{{ parseTime(scope.row.updateTime) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" align="center" width="240" class-name="small-padding fixed-width">
+          <template slot-scope="scope">
+            <el-button size="mini" type="text" icon="el-icon-view" @click="handleDetail(scope.row)" v-hasPermi="['system:route:query']">详情</el-button>
+            <el-button size="mini" type="text" icon="el-icon-edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:route:edit']">修改</el-button>
+            <el-button size="mini" type="text" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['system:route:remove']">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
 
     <pagination v-show="total > 0" :total="total" :page.sync="queryParams.pageNum" :limit.sync="queryParams.pageSize" @pagination="getList" />
 
@@ -215,6 +243,18 @@ export default {
         navigationHeight: [{ validator: this.validateNavigationHeight, trigger: 'change' }],
         remark: [{ max: 500, message: '备注信息长度不能超过500个字符', trigger: 'blur' }]
       }
+    }
+  },
+  computed: {
+    routePointTotal() {
+      return this.routeList.reduce((sum, item) => sum + Number(item.pointCount || 0), 0)
+    },
+    avgRouteDuration() {
+      if (!this.routeList.length) {
+        return 0
+      }
+      const totalDuration = this.routeList.reduce((sum, item) => sum + Number(item.estimatedDuration || 0), 0)
+      return Math.round(totalDuration / this.routeList.length)
     }
   },
   created() {

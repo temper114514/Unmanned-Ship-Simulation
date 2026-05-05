@@ -1,79 +1,107 @@
 <template>
-  <div class="app-container">
-    <el-form v-show="showSearch" ref="queryForm" :model="queryParams" :inline="true" size="small" label-width="84px">
-      <el-form-item label="结果编号" prop="resultNo">
-        <el-input v-model="queryParams.resultNo" placeholder="请输入结果编号" clearable @keyup.enter.native="handleQuery" />
-      </el-form-item>
-      <el-form-item label="任务名称" prop="taskName">
-        <el-input v-model="queryParams.taskName" placeholder="请输入任务名称" clearable @keyup.enter.native="handleQuery" />
-      </el-form-item>
-      <el-form-item label="设备名称" prop="deviceName">
-        <el-input v-model="queryParams.deviceName" placeholder="请输入设备名称" clearable @keyup.enter.native="handleQuery" />
-      </el-form-item>
-      <el-form-item label="执行人" prop="executorName">
-        <el-input v-model="queryParams.executorName" placeholder="请输入执行人" clearable @keyup.enter.native="handleQuery" />
-      </el-form-item>
-      <el-form-item label="完成时间">
-        <el-date-picker
-          v-model="dateRange"
-          style="width: 240px"
-          value-format="yyyy-MM-dd HH:mm:ss"
-          type="daterange"
-          range-separator="-"
-          start-placeholder="开始时间"
-          end-placeholder="结束时间"
-          :default-time="['00:00:00', '23:59:59']"
-        />
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
-        <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
-      </el-form-item>
-    </el-form>
+  <div class="app-container patrol-page">
+    <div class="patrol-page-head">
+      <div>
+        <span class="patrol-page-kicker">结果归档</span>
+        <h2>巡防结果管理</h2>
+        <p>查看任务完成后的巡防结果、航线回放、文字记录和 YOLO 识别结果，方便课堂演示和后续复盘。</p>
+      </div>
+      <div class="patrol-head-metrics">
+        <div class="patrol-mini-stat">
+          <span>结果总数</span>
+          <strong>{{ total }}</strong>
+        </div>
+        <div class="patrol-mini-stat">
+          <span>当前页识别</span>
+          <strong>{{ aiReadyCount }}</strong>
+        </div>
+        <div class="patrol-mini-stat">
+          <span>平均时长</span>
+          <strong>{{ avgPatrolDuration }}</strong>
+        </div>
+      </div>
+    </div>
 
-    <el-row :gutter="10" class="mb8">
+    <div v-show="showSearch" class="patrol-filter-card">
+      <el-form ref="queryForm" :model="queryParams" :inline="true" size="small" label-width="84px">
+        <el-form-item label="结果编号" prop="resultNo">
+          <el-input v-model="queryParams.resultNo" placeholder="请输入结果编号" clearable @keyup.enter.native="handleQuery" />
+        </el-form-item>
+        <el-form-item label="任务名称" prop="taskName">
+          <el-input v-model="queryParams.taskName" placeholder="请输入任务名称" clearable @keyup.enter.native="handleQuery" />
+        </el-form-item>
+        <el-form-item label="设备名称" prop="deviceName">
+          <el-input v-model="queryParams.deviceName" placeholder="请输入设备名称" clearable @keyup.enter.native="handleQuery" />
+        </el-form-item>
+        <el-form-item label="执行人" prop="executorName">
+          <el-input v-model="queryParams.executorName" placeholder="请输入执行人" clearable @keyup.enter.native="handleQuery" />
+        </el-form-item>
+        <el-form-item label="完成时间">
+          <el-date-picker
+            v-model="dateRange"
+            style="width: 240px"
+            value-format="yyyy-MM-dd HH:mm:ss"
+            type="daterange"
+            range-separator="-"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            :default-time="['00:00:00', '23:59:59']"
+          />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
+          <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
+
+    <div class="patrol-toolbar">
+      <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
         <el-button type="danger" plain icon="el-icon-delete" size="mini" :disabled="multiple" @click="handleDelete()" v-hasPermi="['system:result:remove']">删除</el-button>
       </el-col>
       <el-col :span="1.5">
         <el-button type="warning" plain icon="el-icon-download" size="mini" @click="handleExport" v-hasPermi="['system:result:export']">导出</el-button>
       </el-col>
+      </el-row>
       <right-toolbar :showSearch.sync="showSearch" @queryTable="getList"></right-toolbar>
-    </el-row>
+    </div>
 
-    <el-table v-loading="loading" :data="resultList" @selection-change="handleSelectionChange">
-      <el-table-column type="selection" width="55" align="center" />
-      <el-table-column label="结果编号" prop="resultNo" min-width="170" show-overflow-tooltip>
-        <template slot-scope="scope">
-          <el-button type="text" class="result-link" @click="handleDetail(scope.row, false)" v-hasPermi="['system:result:query']">
-            {{ scope.row.resultNo }}
-          </el-button>
-        </template>
-      </el-table-column>
-      <el-table-column label="任务名称" prop="taskName" min-width="180" show-overflow-tooltip />
-      <el-table-column label="无人船设备" prop="deviceName" min-width="140" show-overflow-tooltip />
-      <el-table-column label="巡防航线" prop="routeName" min-width="160" show-overflow-tooltip />
-      <el-table-column label="巡防时长" prop="patrolDuration" align="center" width="110">
-        <template slot-scope="scope">
-          <span>{{ scope.row.patrolDuration }} 分钟</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="完成时间" align="center" width="170">
-        <template slot-scope="scope">
-          <span>{{ parseTime(scope.row.finishTime) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="执行人" prop="executorName" align="center" width="110" />
-      <el-table-column label="巡防概述" prop="patrolSummary" min-width="220" show-overflow-tooltip />
-      <el-table-column label="操作" align="center" width="280" class-name="small-padding fixed-width">
-        <template slot-scope="scope">
-          <el-button size="mini" type="text" icon="el-icon-view" @click="handleDetail(scope.row, false)" v-hasPermi="['system:result:query']">详情</el-button>
-          <el-button size="mini" type="text" icon="el-icon-edit" @click="handleDetail(scope.row, true)" v-hasPermi="['system:result:edit']">编辑</el-button>
-          <el-button size="mini" type="text" icon="el-icon-picture-outline" @click="handleOpenAiScan(scope.row)" v-hasPermi="['system:result:edit']">AI识别</el-button>
-          <el-button size="mini" type="text" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['system:result:remove']">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="patrol-list-card">
+      <el-table v-loading="loading" :data="resultList" @selection-change="handleSelectionChange">
+        <el-table-column type="selection" width="55" align="center" />
+        <el-table-column label="结果编号" prop="resultNo" min-width="170" show-overflow-tooltip>
+          <template slot-scope="scope">
+            <el-button type="text" class="result-link" @click="handleDetail(scope.row, false)" v-hasPermi="['system:result:query']">
+              {{ scope.row.resultNo }}
+            </el-button>
+          </template>
+        </el-table-column>
+        <el-table-column label="任务名称" prop="taskName" min-width="180" show-overflow-tooltip />
+        <el-table-column label="无人船设备" prop="deviceName" min-width="140" show-overflow-tooltip />
+        <el-table-column label="巡防航线" prop="routeName" min-width="160" show-overflow-tooltip />
+        <el-table-column label="巡防时长" prop="patrolDuration" align="center" width="110">
+          <template slot-scope="scope">
+            <span>{{ scope.row.patrolDuration }} 分钟</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="完成时间" align="center" width="170">
+          <template slot-scope="scope">
+            <span>{{ parseTime(scope.row.finishTime) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="执行人" prop="executorName" align="center" width="110" />
+        <el-table-column label="巡防概述" prop="patrolSummary" min-width="220" show-overflow-tooltip />
+        <el-table-column label="操作" align="center" width="280" class-name="small-padding fixed-width">
+          <template slot-scope="scope">
+            <el-button size="mini" type="text" icon="el-icon-view" @click="handleDetail(scope.row, false)" v-hasPermi="['system:result:query']">详情</el-button>
+            <el-button size="mini" type="text" icon="el-icon-edit" @click="handleDetail(scope.row, true)" v-hasPermi="['system:result:edit']">编辑</el-button>
+            <el-button size="mini" type="text" icon="el-icon-picture-outline" @click="handleOpenAiScan(scope.row)" v-hasPermi="['system:result:edit']">AI识别</el-button>
+            <el-button size="mini" type="text" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['system:result:remove']">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
 
     <pagination v-show="total > 0" :total="total" :page.sync="queryParams.pageNum" :limit.sync="queryParams.pageSize" @pagination="getList" />
 
@@ -118,7 +146,7 @@
               </div>
               <div v-else class="ai-empty">
                 <i class="el-icon-picture-outline"></i>
-                <span>当前暂无 AI 识别结果，点击“重新识别”即可生成模拟框选。</span>
+                <span>当前暂无 AI 识别结果，点击“YOLO识别”将从本地图片库抽取图片识别。</span>
               </div>
             </div>
             <div v-if="aiBoxes.length" class="ai-result-list">
@@ -226,6 +254,16 @@ export default {
     }
   },
   computed: {
+    aiReadyCount() {
+      return this.resultList.filter(item => this.isLocalYoloResult(item)).length
+    },
+    avgPatrolDuration() {
+      if (!this.resultList.length) {
+        return 0
+      }
+      const totalDuration = this.resultList.reduce((sum, item) => sum + Number(item.patrolDuration || 0), 0)
+      return Math.round(totalDuration / this.resultList.length)
+    },
     aiData() {
       return safeJsonParse(this.detailData.aiRecognitionJson, {})
     },
@@ -333,17 +371,20 @@ export default {
         ...this.addDateRange({ ...this.queryParams }, this.dateRange, 'FinishTime')
       }, `patrol_result_${new Date().getTime()}.xlsx`)
     },
-    handleDetail(row, editMode) {
+    handleDetail(row, editMode, scanAfterOpen = false) {
       getResult(row.resultId).then(response => {
         this.clearAiImagePreview()
         this.detailData = response.data || {}
         this.editMode = editMode
         this.detailTitle = editMode ? '编辑巡防结果' : '巡防结果详情'
         this.detailOpen = true
+        if (scanAfterOpen && this.needsYoloScan(this.detailData)) {
+          this.$nextTick(() => this.handleAiScan(this.detailData))
+        }
       })
     },
     handleOpenAiScan(row) {
-      this.handleDetail(row, false)
+      this.handleDetail(row, false, true)
     },
     submitDetail() {
       this.$refs.detailForm.validate(valid => {
@@ -395,6 +436,9 @@ export default {
     isLocalYoloResult(resultData) {
       const aiData = safeJsonParse(resultData.aiRecognitionJson, {})
       return aiData.source === 'local-yolo' && Object.prototype.hasOwnProperty.call(aiData, 'model')
+    },
+    needsYoloScan(resultData) {
+      return !this.isLocalYoloResult(resultData || {})
     },
     clearAiImagePreview() {
       if (this.aiImagePreviewUrl) {

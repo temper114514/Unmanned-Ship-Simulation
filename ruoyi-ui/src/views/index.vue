@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container patrol-home" v-loading="loading">
+  <div class="app-container patrol-page patrol-home" v-loading="loading">
     <section class="hero">
       <div class="hero-copy">
         <span class="eyebrow">UNMANNED SURFACE VESSEL SIMULATION</span>
@@ -33,6 +33,14 @@
             <span class="metric-desc">{{ card.desc }}</span>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section class="insight-strip">
+      <div v-for="item in insightCards" :key="item.key" class="insight-card" :class="`is-${item.key}`">
+        <span class="insight-label">{{ item.label }}</span>
+        <strong>{{ item.value }}</strong>
+        <p>{{ item.desc }}</p>
       </div>
     </section>
 
@@ -81,6 +89,7 @@
               <div class="panel-title">最近巡防任务</div>
               <div class="panel-subtitle">快速查看任务状态变化与执行进度</div>
             </div>
+            <el-button size="mini" plain icon="el-icon-arrow-right" @click="$router.push('/patrol/task')">查看全部</el-button>
           </div>
           <el-table :data="overview.recentTasks || []" size="small">
             <el-table-column label="任务名称" prop="taskName" min-width="150" />
@@ -105,6 +114,7 @@
               <div class="panel-title">最近巡防结果</div>
               <div class="panel-subtitle">任务完成后自动生成的归档记录</div>
             </div>
+            <el-button size="mini" plain icon="el-icon-arrow-right" @click="$router.push('/patrol/result')">查看全部</el-button>
           </div>
           <el-table :data="overview.recentResults || []" size="small">
             <el-table-column label="结果编号" prop="resultNo" min-width="160" />
@@ -160,6 +170,47 @@ export default {
         { key: 'taskCount', label: '任务总数', value: this.overview.taskCount, desc: '包含待执行、执行中与已完成任务' },
         { key: 'resultCount', label: '结果总数', value: this.overview.resultCount, desc: '已自动归档的巡防结果记录' }
       ]
+    },
+    insightCards() {
+      return [
+        {
+          key: 'health',
+          label: '综合健康度',
+          value: `${this.healthScore}%`,
+          desc: `可用率 ${this.deviceAvailableRate}% / 完成率 ${this.taskCompletedRate}%`
+        },
+        {
+          key: 'running',
+          label: '执行中任务',
+          value: this.activeTaskCount,
+          desc: this.activeTaskCount ? '建议优先关注执行进度和剩余时长' : '当前没有正在执行的巡防任务'
+        },
+        {
+          key: 'archive',
+          label: '最新归档',
+          value: this.latestResultTime,
+          desc: '最近一次巡防结果完成时间'
+        }
+      ]
+    },
+    activeTaskCount() {
+      return Number((this.overview.taskStatus || {}).running || 0)
+    },
+    taskCompletedRate() {
+      return this.calcPercent((this.overview.taskStatus || {}).completed, this.overview.taskCount)
+    },
+    deviceAvailableRate() {
+      return this.calcPercent(this.overview.availableDeviceCount, this.overview.deviceCount)
+    },
+    healthScore() {
+      if (!this.overview.deviceCount && !this.overview.taskCount) {
+        return 0
+      }
+      return Math.round(this.deviceAvailableRate * 0.6 + this.taskCompletedRate * 0.4)
+    },
+    latestResultTime() {
+      const latest = (this.overview.recentResults || [])[0]
+      return latest && latest.finishTime ? this.parseTime(latest.finishTime, '{m}-{d} {h}:{i}') : '-'
     },
     taskStatusRows() {
       return TASK_STATUS_OPTIONS.map(item => ({
@@ -224,7 +275,7 @@ export default {
   grid-template-columns: minmax(0, 1.15fr) minmax(420px, 0.85fr);
   gap: 20px;
   padding: 24px;
-  border-radius: 28px;
+  border-radius: 8px;
   background: linear-gradient(135deg, #0d3b66, #0b5394 45%, #118ab2 100%);
   color: #fff;
 }
@@ -272,7 +323,7 @@ export default {
 
 .metric-card {
   padding: 18px 20px;
-  border-radius: 22px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(10px);
 }
@@ -303,9 +354,56 @@ export default {
   margin-top: 18px;
 }
 
+.insight-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.insight-card {
+  padding: 16px 18px;
+  border: 1px solid rgba(15, 35, 55, 0.08);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(15, 35, 55, 0.05);
+}
+
+.insight-card.is-health {
+  border-top: 3px solid #0b8f8a;
+}
+
+.insight-card.is-running {
+  border-top: 3px solid #d68b00;
+}
+
+.insight-card.is-archive {
+  border-top: 3px solid #7b61ff;
+}
+
+.insight-label {
+  display: block;
+  color: #687b8f;
+  font-size: 12px;
+}
+
+.insight-card strong {
+  display: block;
+  margin-top: 8px;
+  color: #17324d;
+  font-size: 26px;
+  line-height: 1;
+}
+
+.insight-card p {
+  margin: 8px 0 0;
+  color: #6a7b8c;
+  line-height: 1.6;
+}
+
 .panel-card {
   padding: 18px 20px;
-  border-radius: 24px;
+  border-radius: 8px;
   background: #fff;
   box-shadow: 0 18px 40px rgba(15, 35, 55, 0.06);
 }
@@ -355,6 +453,10 @@ export default {
 }
 
 @media (max-width: 768px) {
+  .insight-strip {
+    grid-template-columns: 1fr;
+  }
+
   .metric-grid {
     grid-template-columns: 1fr;
   }

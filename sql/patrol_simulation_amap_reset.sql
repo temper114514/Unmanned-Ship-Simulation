@@ -106,4 +106,5 @@ values
  '用于演示高德航线 + AI识别结果联动效果',
  'admin', sysdate(), 'admin', sysdate(), '0');
 
+
 -- 如果你后面还想彻底重置菜单权限，再单独执行原 sql/patrol_simulation.sql 中的“菜单与权限”段即可。
